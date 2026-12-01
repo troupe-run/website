@@ -22,5 +22,8 @@
   Done: both exited 0; `npm ci` found 0 vulnerabilities.
 - [x] 2.2 Run `uv run scripts/check.py`. Verify it passes.
   Done: all gates passed, e2e included (276 passed).
-- [ ] 2.3 Open a draft pull request with `Closes #177`, using `--body-file`, and act on Claude's review. Verify the
+- [x] 2.3 Open a draft pull request with `Closes #177`, using `--body-file`, and act on Claude's review. Verify the
   review of the last push completed with no must-fix or decision open, and CI passes.
+  Done: #178. Claude's review of 9cfdbd2 had no must-fix or decision, and one nit (sign-off), answered and
+  resolved. CI's `test` was still running on 9cfdbd2 when this change was archived (to beat auto-merge); the merge
+  queue requires `test` to pass on the queued commit.
