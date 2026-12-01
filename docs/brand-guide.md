@@ -226,11 +226,14 @@ product nouns: body copy uses them as plainly as any other word. The rule above 
 | system | Decided 2026-10-11: the actor kind for troupe acting by itself |
 | cast | Reserved |
 | performance | In use |
+| flow | In use, 2026-12-01: from 0.5.0 |
+| step | In use, 2026-12-01: from 0.5.0 |
 | rehearsal | Reserved, 2026-10-19: ahead of the feature that builds it |
 | audition | In use, 2026-11-01: troupe init --audition, from 0.2.0, writes a working example actor. Not a rehearsal, which is a dry run (--rehearse) |
 | stage | In use, 2026-10-19 |
 | notes | Landing-page term, 2026-10-07 |
 | gate | In use |
+| approver | In use, 2026-11-26: from 0.4.0 |
 | escalation | In use |
 | cue | Provisional, 2026-10-11 |
 | lineage | In use |
