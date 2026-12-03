@@ -65,6 +65,11 @@ function troupeDocs() {
 export default defineConfig({
   site: 'https://troupe.run',
   trailingSlash: 'always',
+  // Components' scoped styles as `:where(.astro-HASH)`, the cascade the site's global rules were written against.
+  // Starlight forced this until 0.43.0; Astro's default, `[data-astro-cid-HASH]`, outranks the global rules and moves
+  // the landing header (troupe-run/website#172, change starlight-0-43, design D1). tests/e2e/scoped-styles.spec.ts
+  // holds it.
+  scopedStyleStrategy: 'where',
   integrations: [
     troupeDocs(),
     starlight({
