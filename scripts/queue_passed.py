@@ -1,7 +1,7 @@
 """Answer, for a push to main, whether the merge queue already passed this exact commit.
 
 Usage (in .github/workflows/ci.yml's `changes` job, on a push to main):
-    python3 scripts/queue_passed.py --repository "$GITHUB_REPOSITORY" --sha "$GITHUB_SHA" \
+    uv run --no-config --no-project --python 3.14 scripts/queue_passed.py --repository "$GITHUB_REPOSITORY" --sha "$GITHUB_SHA" \
         >> "$GITHUB_OUTPUT"
 
 Prints the `changes` job's answer (spec: quality-check, "CI runs the same check";
@@ -19,7 +19,8 @@ It always exits 0 (D3). A failed `changes` on a push would turn CI's run on main
 deploy follows only a green one. So a read that fails, output it can't read, or a status it doesn't
 know answers `test=true`, with a warning saying why, and the check decides the run.
 
-Standard library and gh only: the job runs it with the runner's python3, before anything is set up.
+Standard library and gh only: the job runs it on the supported Python through uv, before anything
+else is set up (spec: quality-check; delivery-entry design D4).
 It follows troupe-run/infrastructure's scripts/queue_passed.py, with this repository's one output.
 """
 

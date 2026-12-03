@@ -87,17 +87,21 @@ describe("ci.yml's changes job", () => {
     expect(ready.run).toContain('echo \'test=true\' >> "$GITHUB_OUTPUT"');
   });
 
-  it('on a push, checks out (only then) and asks queue_passed.py about the pushed commit', () => {
+  it('on a push, checks out and sets up uv (only then) and asks queue_passed.py about the pushed commit', () => {
     const main = step('main');
     expect(main.if).toBe("github.event_name == 'push'");
     expect(main.env).toMatchObject({ GH_TOKEN: '${{ github.token }}', SHA: '${{ github.sha }}' });
+    // On the supported Python, never the runner's python3 (spec: quality-check; delivery-entry design D4).
     expect(main.run).toContain(
-      'python3 scripts/queue_passed.py --repository "$GITHUB_REPOSITORY" --sha "$SHA" >> "$GITHUB_OUTPUT"',
+      'uv run --no-config --no-project --python 3.14 scripts/queue_passed.py --repository "$GITHUB_REPOSITORY" ' +
+        '--sha "$SHA" >> "$GITHUB_OUTPUT"',
     );
-    const checkouts = changes.steps!.filter((s) => s.uses?.startsWith('actions/checkout@'));
-    expect(checkouts).toHaveLength(1);
-    expect(checkouts[0].if).toBe("github.event_name == 'push'");
-    expect(changes.steps!.indexOf(checkouts[0])).toBeLessThan(changes.steps!.indexOf(main));
+    for (const action of ['actions/checkout@', 'astral-sh/setup-uv@']) {
+      const uses = changes.steps!.filter((s) => s.uses?.startsWith(action));
+      expect(uses).toHaveLength(1);
+      expect(uses[0].if).toBe("github.event_name == 'push'");
+      expect(changes.steps!.indexOf(uses[0])).toBeLessThan(changes.steps!.indexOf(main));
+    }
   });
 });
 
