@@ -46,6 +46,9 @@ jobs:
         run: echo 'test=true' >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
         if: github.event_name == 'push'
+      # The script runs on the supported Python, never the runner's own python3 (spec: quality-check).
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        if: github.event_name == 'push'
       # It always exits 0: a failed read answers test=true, with a warning, since a red run here would stop the deploy
       # (design D3).
       - name: Did the merge queue pass this commit?
@@ -55,7 +58,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.sha }}
         run: |
-          python3 scripts/queue_passed.py --repository "$GITHUB_REPOSITORY" --sha "$SHA" >> "$GITHUB_OUTPUT"
+          uv run --no-config --no-project --python 3.14 scripts/queue_passed.py --repository "$GITHUB_REPOSITORY" --sha "$SHA" >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
   # The required check is this job's name, `test`. Every gate is in scripts/check.py, which
   # contributors and the guard's commit hook run too, so CI and local checks can't diverge.

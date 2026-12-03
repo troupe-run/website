@@ -24,11 +24,16 @@ describe('dependency-report.yml', () => {
     expect(audit.environment).toBeUndefined();
   });
 
-  it('runs the delivered module to audit and keep the issue', () => {
+  it('runs the delivered module on the supported Python to audit and keep the issue', () => {
     const report = audit.steps!.find((s) => s.id === 'report')!;
+    // Never the runner's python3 (spec: quality-check; delivery-entry design D4).
     expect(report.run).toBe(
-      'python3 scripts/quality_gates.py report --repository "$GITHUB_REPOSITORY" --github-output "$GITHUB_OUTPUT"',
+      'uv run --no-config --no-project --python 3.14 scripts/quality_gates.py report ' +
+        '--repository "$GITHUB_REPOSITORY" --github-output "$GITHUB_OUTPUT"',
     );
+    const setupUv = audit.steps!.findIndex((s) => s.uses?.startsWith('astral-sh/setup-uv@'));
+    expect(setupUv).toBeGreaterThanOrEqual(0);
+    expect(setupUv).toBeLessThan(audit.steps!.indexOf(report));
     expect(report.env).toEqual({ GH_TOKEN: '${{ github.token }}' });
   });
 

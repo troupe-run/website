@@ -213,6 +213,64 @@ class Arguments(unittest.TestCase):
         run_gates.assert_called_once()
 
 
+class Delivery(unittest.TestCase):
+    """The checks infrastructure runs with a delivery written over main (spec: quality-check;
+    delivery-entry design D1)."""
+
+    WHOLE_SUITE = [sys.executable, "-m", "unittest", "discover", "-s", "scripts/tests"]
+
+    def test_a_delivery_runs_every_script_test_by_discovery_and_nothing_else(self) -> None:
+        self.assertEqual(check.delivery_gates(), [("check.py tests", self.WHOLE_SUITE)])
+
+    def test_its_gate_is_the_normal_check_s_first_gate(self) -> None:
+        with tempfile.TemporaryDirectory() as bin_dir:
+            first = check.gates(env={"PATH": fake_tools(Path(bin_dir))})[0]
+        self.assertEqual(check.delivery_gates(), [first])
+
+    def test_discovery_finds_every_test_file_here(self) -> None:
+        # What `discover -s scripts/tests` loads is every test_*.py in the directory: no list.
+        found = {
+            test.id().split(".")[0]
+            for suite in unittest.defaultTestLoader.discover(str(ROOT / "scripts" / "tests"))
+            for case in suite
+            for test in case
+        }
+        on_disk = {path.stem for path in (ROOT / "scripts" / "tests").glob("test_*.py")}
+        self.assertEqual(found, on_disk)
+
+    def test_it_needs_no_node_reads_no_environment_and_leaves_the_hooks_alone(self) -> None:
+        with (
+            mock.patch.dict(os.environ, {"PATH": "", "QUALITY_GATES_LEG": "nonsense"}),
+            mock.patch.object(check, "run_gates", return_value=0) as run_gates,
+            mock.patch.object(check, "activate_git_hooks") as hooks,
+        ):
+            self.assertEqual(check.main(["--delivery"], root=ROOT), 0)
+        run_gates.assert_called_once_with([("check.py tests", self.WHOLE_SUITE)], ROOT)
+        hooks.assert_not_called()
+
+    def test_its_failure_is_the_check_s_failure_line_and_exit_code(self) -> None:
+        out = io.StringIO()
+        failing = [("check.py tests", python("raise SystemExit(1)"))]
+        with (
+            mock.patch.object(check, "delivery_gates", return_value=failing),
+            contextlib.redirect_stdout(out),
+        ):
+            code = check.main(["--delivery"], root=ROOT)
+        self.assertEqual(code, 1)
+        self.assertRegex(out.getvalue().splitlines()[-1], r"^check: check\.py tests failed \(exit 1\)")
+
+    def test_a_delivery_with_a_base_is_refused_naming_both_before_any_gate(self) -> None:
+        with (
+            mock.patch.object(check, "run_gates") as run_gates,
+            self.assertRaises(SystemExit) as raised,
+        ):
+            check.main(["--delivery", "--base", "abc123"])
+        message = str(raised.exception.code)
+        self.assertIn("--delivery", message)
+        self.assertIn("--base", message)
+        run_gates.assert_not_called()
+
+
 # The real guard defines dataclasses at import, which needs the module in sys.modules while it
 # loads; the stand-in does too, so a loader that skips that fails here and not on delivery day.
 STAND_IN_GUARD = """\

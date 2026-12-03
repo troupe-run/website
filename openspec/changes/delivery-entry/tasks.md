@@ -2,22 +2,22 @@
 
 ## 1. The delivery entry point (website#186)
 
-- [ ] 1.1 Add `check.delivery_gates()` and `--delivery` to `scripts/check.py` (design D1): the script-test gate built by
+- [x] 1.1 Add `check.delivery_gates()` and `--delivery` to `scripts/check.py` (design D1): the script-test gate built by
   the one function both runs use, with no `gates()` and no hook activation; refuse `--delivery --base`, naming both.
   Verify that new tests in `scripts/tests/test_check.py` pass: the delivery's gates are exactly the whole-suite
   discovery, the same as the normal check's first gate; `--delivery` runs with no `npm`/`npx` on the PATH and doesn't
   touch the hooks; `--delivery --base` exits non-zero naming both flags before any gate runs.
-- [ ] 1.2 Raise check.py's inline `requires-python` to `>=3.14` (design D3), and verify `uv run scripts/check.py
+- [x] 1.2 Raise check.py's inline `requires-python` to `>=3.14` (design D3), and verify `uv run scripts/check.py
   --delivery` runs on 3.14 with a Python 3.12 first on the PATH.
-- [ ] 1.3 Update check.py's docstring and README's check section for `--delivery` and Python 3.14, and verify the
+- [x] 1.3 Update check.py's docstring and README's check section for `--delivery` and Python 3.14, and verify the
   README's command runs as written.
 
 ## 2. Pinned workflow script calls (website#179)
 
-- [ ] 2.1 Add `scripts/tests/test_workflows.py` (design D5), and verify that it fails on main's `ci.yml` and
+- [x] 2.1 Add `scripts/tests/test_workflows.py` (design D5), and verify that it fails on main's `ci.yml` and
   `dependency-report.yml` before 2.2, naming each file and line, and that its unit cases (bare call, pinned call,
   comment, a job without setup-uv, a delivered workflow left out) pass.
-- [ ] 2.2 Pin `ci.yml`'s `queue_passed.py` step and `dependency-report.yml`'s `quality_gates.py report` step, with
+- [x] 2.2 Pin `ci.yml`'s `queue_passed.py` step and `dependency-report.yml`'s `quality_gates.py report` step, with
   setup-uv in each job (design D4). Verify that `test_workflows.py` passes, that
   `grep -n "python3 scripts/" .github/workflows/*.yml` finds nothing in website's own workflows, and that
   `uv run --no-config --no-project --python 3.14 scripts/queue_passed.py --help` and `... scripts/quality_gates.py

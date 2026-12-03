@@ -37,7 +37,14 @@ Brand: `docs/brand-guide.md`.
   `npm ci`, ESLint, Prettier's format check, Playwright's browser, `astro check`, `tsc --noEmit`, the unit tests, the
   build, the fixture build, the rebuild test, the brand-asset check, the internal link check of both builds (with the check of every reference in `/protocol/`'s
   schemas) and the end-to-end tests. It stops at the first failure and says which one. `npm ci` reinstalls
-  `node_modules`, so a dev server that's running at the time may need a restart.
+  `node_modules`, so a dev server that's running at the time may need a restart. uv runs it on Python 3.14 or later,
+  and installs one if the machine has none.
+- `uv run scripts/check.py --delivery` runs the checks for a delivery. Before troupe-run/infrastructure applies a
+  change to the files it delivers here, it writes them over a checkout of `main`, uncommitted, and runs this command
+  from the root ([infrastructure#460](https://github.com/troupe-run/infrastructure/issues/460)). It runs every test
+  under `scripts/tests/`, which load the delivered `guard.py` and `quality_gates.py`, so a new test there is in it
+  with no list to update. It needs no Node, measures nothing against a base, and leaves the git hooks alone. It stops
+  saying `check: check.py tests failed` when a test fails. `--delivery` with `--base` is refused.
 - The merge gates (troupe-run/infrastructure's `docs/development-workflow.md`, "The merge gates") have their thresholds
   in `quality-gates.toml`. The complexity gate fails a TypeScript or JavaScript function the work adds or edits whose
   cyclomatic complexity is over the limit and is new or higher than before: split it first. The size gate fails a

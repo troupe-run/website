@@ -54,9 +54,9 @@ variable. It SHALL exit 0 only when every test passes, and otherwise print `chec
 
 ### Requirement: website's own workflows run scripts on the supported Python
 Every step of website's own workflows that runs one of its scripts SHALL run it through
-`uv run --no-config --no-project --python 3.14`, after setting up uv, never on the runner's `python3`. Workflows
-troupe-run/infrastructure delivers are pinned at their source and SHALL NOT be checked here. The check SHALL fail,
-naming the workflow and line, when one of website's own workflows calls a script with a bare `python3` or `python`.
+`uv run --no-config --no-project --python 3.14`, after setting up uv in that job, never on the runner's `python3`.
+`scripts/check.py` is run with `uv run` alone: it carries its own Python requirement. The check SHALL fail, naming
+the workflow and line, when one doesn't. Delivered workflows SHALL NOT be checked here.
 
 #### Scenario: A bare python3 call
 - **WHEN** a step in `.github/workflows/ci.yml` runs `python3 scripts/queue_passed.py`

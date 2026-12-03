@@ -1,10 +1,11 @@
 # /// script
-# requires-python = ">=3.12"
+# requires-python = ">=3.14"
 # dependencies = ["lizard==1.26.1"]
 # ///
 """Run every quality gate, in order, stopping at the first failure.
 
 Usage: uv run scripts/check.py [--base REV]
+       uv run scripts/check.py --delivery
 
 The same script runs locally and in CI's `test` job, so the two can't diverge (spec:
 quality-check). The development-workflow guard, delivered from troupe-run/infrastructure, runs it
@@ -17,6 +18,13 @@ edits since --base, or since where it left origin/main. The dependency audit run
 QUALITY_GATES_LEG=true; never locally. website measures no coverage: only the repositories
 troupe-run/infrastructure names do (owner, 2026-11-18, infrastructure#332). The measures are
 scripts/quality_gates.py, delivered from troupe-run/infrastructure.
+
+With --delivery, it runs the checks troupe-run/infrastructure runs on website's main with a delivery
+written over it, uncommitted (infrastructure#460): every test under scripts/tests/, which import the
+delivered scripts. It measures nothing against a base, needs no Node, reads no GITHUB_* variable and
+leaves the git hooks alone (spec: quality-check; delivery-entry design D1).
+
+uv runs it on Python 3.14 or later (owner, 2026-12-02; design D3).
 """
 
 import argparse
@@ -67,6 +75,17 @@ def on_leg(env: Mapping[str, str]) -> bool:
     return True
 
 
+def script_tests() -> tuple[str, list[str]]:
+    """The check's own tests: every test under scripts/tests/, found by discovery, so a new one needs
+    no list. The first gate of every run, and the whole of a delivery's (delivery-entry design D1)."""
+    return ("check.py tests", [sys.executable, "-m", "unittest", "discover", "-s", "scripts/tests"])
+
+
+def delivery_gates() -> list[tuple[str, list[str]]]:
+    """The checks for a delivery written over main (spec: quality-check; delivery-entry design D1)."""
+    return [script_tests()]
+
+
 def gates(
     env: Mapping[str, str] = os.environ, base: str | None = None
 ) -> list[tuple[str, list[str]]]:
@@ -81,7 +100,7 @@ def gates(
         # has and a commit hook shouldn't ask for (design D3). Non-empty CI, as playwright.config.ts.
         chromium.append("--with-deps")
     return [
-        ("check.py tests", [sys.executable, "-m", "unittest", "discover", "-s", "scripts/tests"]),
+        script_tests(),
         # Needs only git and lizard, so it runs before anything is installed (spec: quality-check).
         ("complexity", [sys.executable, QUALITY_GATES, "complexity", *on_base]),
         # The size of each file the work adds or changes; like complexity, it needs only git, so it runs before
@@ -149,11 +168,24 @@ def run_gates(steps: list[tuple[str, list[str]]], cwd: Path) -> int:
 
 
 def main(argv: Sequence[str] | None = None, root: Path = ROOT) -> int:
-    # One option, --base, for the quality gates; this repository declares no scopes, so the guard
+    # --base for the quality gates, and --delivery; this repository declares no scopes, so the guard
     # never passes --scope (design D4).
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     parser.add_argument("--base", help="the commit the complexity, size and audit gates compare with")
+    parser.add_argument(
+        "--delivery",
+        action="store_true",
+        help="the checks for a delivery from troupe-run/infrastructure, written over main",
+    )
     args = parser.parse_args(argv)
+    if args.delivery:
+        if args.base is not None:
+            sys.exit(
+                "check: --delivery measures nothing against a base, so it takes no --base. "
+                "Fix: run `uv run scripts/check.py --delivery` alone."
+            )
+        # No gates(): it needs Node and reads QUALITY_GATES_LEG. No hooks: they write git config.
+        return run_gates(delivery_gates(), root)
     steps = gates(base=args.base)
     activated = activate_git_hooks(root)
     if activated is not None:
