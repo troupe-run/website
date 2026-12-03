@@ -39,9 +39,12 @@
 - [x] 3.2 Run `uv run scripts/check.py`. Verify it passes.
   Done: all gates passed (599 unit tests, 278 e2e tests). Its first run failed because the new comments named
   `openspec/`, which the gate sources mustn't; they cite #172 instead.
-- [ ] 3.3 Open a draft pull request with `Closes #172`, using `--body-file`, with the before/after results. Close #168
+- [x] 3.3 Open a draft pull request with `Closes #172`, using `--body-file`, with the before/after results. Close #168
   with a link to it. Act on Claude's review. Verify the review of the last push completed with no must-fix or decision
   open, and CI passes.
+  Done: #190. Claude's review of cacadf5 had no must-fix or decision and one nit (the commits' sign-off), answered;
+  the owner then chose no sign-off in website and kept these commits. CI's `test`, with the audit, passed on cacadf5.
+  #168 stays open until #190 merges (development-workflow, "Dependabot pull requests").
 
 ## Workflow follow-up
 
