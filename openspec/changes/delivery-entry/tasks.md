@@ -25,8 +25,8 @@
 
 ## 3. Integration
 
-- [ ] 3.1 Verify `uv run scripts/check.py` passes in full (the pre-commit hook runs it).
-- [ ] 3.2 Prove the delivery check on a fresh clone in the scratchpad: with main's files, `uv run scripts/check.py
+- [x] 3.1 Verify `uv run scripts/check.py` passes in full (the pre-commit hook runs it).
+- [x] 3.2 Prove the delivery check on a fresh clone in the scratchpad: with main's files, `uv run scripts/check.py
   --delivery` exits 0; with a deliberately broken `scripts/guard.py` written over it, uncommitted, it exits non-zero
   and its last line is `check: check.py tests failed ...`. Record both outputs in the PR.
 - [ ] 3.3 After the PR is ready, verify CI's `test` passes; the dependency report and the push-to-main `changes` step
