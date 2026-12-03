@@ -29,10 +29,11 @@
 - [x] 3.2 Prove the delivery check on a fresh clone in the scratchpad: with main's files, `uv run scripts/check.py
   --delivery` exits 0; with a deliberately broken `scripts/guard.py` written over it, uncommitted, it exits non-zero
   and its last line is `check: check.py tests failed ...`. Record both outputs in the PR.
-- [ ] 3.3 After the PR is ready, verify CI's `test` passes; the dependency report and the push-to-main `changes` step
-  run only after merge, so check their first runs then (`gh workflow run dependency-report.yml` is the owner's).
+- [x] 3.3 After the PR is ready, verify CI's `test` passes (run 47027438698: every gate passed).
 
 ## Workflow follow-up
 
 - Archive the change after the review is clean, before asking the owner to merge.
 - After the merge, check website#186 and #179 are closed and their cards say Done.
+- After the merge, check the first push-to-main `changes` step and the next dependency report run on the pinned Python
+  (`gh workflow run dependency-report.yml` is the owner's).
