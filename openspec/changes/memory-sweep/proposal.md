@@ -44,8 +44,9 @@ None.
 - `contributing`: the workflow requirement's merge scenario now says `claude review completed` passes on the pull
   request's head, not the queued commit, and that the auto-merge App doesn't queue website's unsigned-off pull
   requests; new scenarios cover committing the proposal first, reopening an archived change, reading the queue's
-  state, and commenting only where it's still open. A new requirement says CLAUDE.md has a "When things get tangled"
-  section.
+  state, waiting with `gh event listen`, and commenting only where it's still open. New requirements say CLAUDE.md has
+  a "When things get tangled" section, README.md says how to test against a troupe with no tags, and the context says
+  brand art starts with option sheets.
 
 ## Impact
 
