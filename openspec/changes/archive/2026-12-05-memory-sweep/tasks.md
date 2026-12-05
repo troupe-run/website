@@ -21,7 +21,7 @@
 
 ## 4. Pull request
 
-- [ ] 4.1 Draft pull request that closes #193.
-- [ ] 4.2 Act on Claude's review of the last push: fix or answer each finding, resolve only nits, raise decisions and
+- [x] 4.1 Draft pull request that closes #193.
+- [x] 4.2 Act on Claude's review of the last push: fix or answer each finding, resolve only nits, raise decisions and
       disputed must-fixes with the owner; mark ready once the review of the last push leaves none open.
-- [ ] 4.3 Archive the change on the branch; ask the owner to merge.
+- [x] 4.3 Archive the change on the branch; ask the owner to merge.
