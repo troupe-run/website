@@ -62,6 +62,10 @@ than restate them.
 - **WHEN** a coding agent needs to add another issue to a change that's archived on its branch but not merged
 - **THEN** CLAUDE.md tells it to revert the archive commit, update and apply the change, and archive it again
 
+#### Scenario: An agent waits for a pull request
+- **WHEN** a coding agent waits for a review, a push, CI or a merge
+- **THEN** CLAUDE.md tells it to use `gh event listen` with a timeout rather than polling
+
 #### Scenario: An agent records a merge
 - **WHEN** a coding agent reads CLAUDE.md's step after the merge
 - **THEN** it finds that the record of the pull request and archived change goes on the closed issue, and that any
@@ -88,6 +92,16 @@ again.
 - **WHEN** a coding agent carries a Dependabot update in an OpenSpec change
 - **THEN** CLAUDE.md tells it to apply Dependabot's own diff and check that only its packages moved in the lockfile
 
+#### Scenario: A script looks for an existing issue
+- **WHEN** a coding agent writes a script that finds an issue before opening one
+- **THEN** CLAUDE.md tells it to list issues and filter in code, because `gh issue list --author` and `--search` go
+  through GitHub's search, which can miss an issue an Action opened minutes before
+
+#### Scenario: The fixture deletion test fails again
+- **WHEN** `tests/unit/troupe-fixture.test.ts`, "is deleted after the build, when it passes", fails on CI
+- **THEN** CLAUDE.md says it has failed once before (2026-10-26), and tells the agent to tell the owner and propose an
+  issue, naming the unconfirmed cause
+
 ### Requirement: README.md says how to test against a troupe the real tags would break
 README.md's "Running it locally" SHALL say that both test suites sync the real troupe-run/troupe when they start, and
 how to run them against a troupe with no tags, so a test can be shown to fail on code the real tags would break.
@@ -97,3 +111,13 @@ how to run them against a troupe with no tags, so a test can be shown to fail on
   throw
 - **THEN** README.md tells them to point `TROUPE_DOCS` at a clone with no tags, and to rebuild `dist/` and
   `dist-fixture/` afterwards
+
+### Requirement: The context says brand art starts with option sheets
+The `context` in `openspec/config.yaml` SHALL say, under Working, that brand art (avatars, icons, characters) starts
+with labelled option sheets rendered at the sizes that matter, light and dark, and that the picks are recorded in the
+design before the real sources are drawn.
+
+#### Scenario: A change draws brand art
+- **WHEN** an agent proposes a change that adds or redraws an avatar, icon or character, and reads the context
+- **THEN** it plans option sheets first, the treatment and then each item's options, at the sizes that matter (for
+  GitHub avatars 20, 40 and 120px), before drawing any final asset
