@@ -15,7 +15,9 @@ Every change, however small, follows one path.
 
 1. **An issue** says what and why.
 2. **An OpenSpec change** says how: `/openspec-propose <name>`, on a branch named exactly `<name>`. Its proposal
-   cites the issue. Design decisions are surfaced in the proposal or design before code depends on them.
+   cites the issue. Design decisions are surfaced in the proposal or design before code depends on them. Commit the
+   proposal (`docs(openspec): propose <name>`) before editing any code: the guard refuses a commit that leaves
+   tracked edits out, and skips the check only for a commit of planning files alone (`scripts/check-paths.toml`).
 3. **`/openspec-apply-change`** builds it. A task is ticked only when its verification has run and passed.
 4. **A draft pull request** closes the issue (`Closes #n`): `gh pr create --draft`. Claude reviews it; CI's `test`
    waits until it's marked ready.
@@ -29,15 +31,41 @@ Every change, however small, follows one path.
    needs every conversation resolved
    ([development-workflow.md, "Claude's review"](https://github.com/troupe-run/infrastructure/blob/main/docs/development-workflow.md#claudes-review)).
 6. **`/openspec-archive-change`** runs on the branch before merging, so the PR lands code, tests and specs together.
-   Once `test` has passed and every conversation is resolved, **ask the owner to merge**. The owner merges by rebase,
-   through the merge queue (`gh pr merge <n>`, or **Merge when ready**), which lands it once `test`,
-   `guard (workflow rules)` and `claude review completed` pass on the queued commit. Merging, queueing and auto-merge
-   are the owner's: the guard refuses them from an agent as `owner-only`. The owner's
-   `gh pr merge <n> --rebase --admin` skips the queue; it's for emergencies, such as clearing a stuck queue.
-7. **After the merge**, comment on the issue with the pull request and the archived change.
+   To fold another issue into a change that's archived but not merged, `git revert` the archive commit, update and
+   apply the change, and archive it again. Once `test` has passed and every conversation is resolved, **ask the owner
+   to merge**. The owner merges by rebase, through the merge queue (`gh pr merge <n>`, or **Merge when ready**), which
+   lands it once `test` and `guard (workflow rules)` pass on the queued commit. `claude review completed` must have
+   passed on the pull request's head first: the review skips a merge group, which counts as passed. Merging,
+   queueing and auto-merge are the owner's: the guard refuses them from an agent as `owner-only`. The
+   `troupe-run-merge` App queues safe pull requests by itself, but only when every commit is signed off, so it doesn't
+   queue the ones agents open here: the owner merges them. The owner's `gh pr merge <n> --rebase --admin` skips the
+   queue; it's for emergencies, such as clearing a stuck queue. `gh pr view` can't show the queue: ask GraphQL for
+   `pullRequest(number: <n>) { isInMergeQueue mergeQueueEntry { state } }`. To wait for a pull request's events, use
+   `gh event listen --resource <pull request URL> --timeout 30m` rather than polling.
+7. **After the merge**, comment on the issue with the pull request and the archived change. That record goes on the
+   closed issue. Any other note goes only where someone is waiting: check that an issue or pull request is still open
+   before commenting on it, even when a plan says to.
 
 Commits are Conventional Commits (`feat(docs): ...`), with **no sign-off**: this repository takes no DCO and no
 CLA. `uv run scripts/check.py` passes before each commit; it's the same check CI runs.
+
+## When things get tangled
+
+- **A check that reads troupe's `main`** (`tests/unit/vocabulary.test.ts` reads troupe's glossary) can't be committed
+  red here: the guard runs the check before every commit. Land troupe's part first, then `npm run docs:sync` and
+  commit (#145 tracks the wider problem).
+- **Two changes that each fail the check without the other** land, with the owner's agreement, as one commit and one
+  pull request: `git reset -q` (so the index is empty), cherry-pick the other change's proposal commit, apply its
+  diff, commit once, close both issues and archive both changes.
+- **A Dependabot update that needs an OpenSpec change:** apply its own diff (`gh pr diff <n> > <file>`, then
+  `git apply <file>` and `npm ci`) rather than `npm install`, and check that only its packages moved in the lockfile.
+- **A script that finds an existing issue** lists issues and filters in code. `gh issue list --author` and `--search`
+  go through GitHub's search, which can miss an issue an Action opened minutes before
+  (`scripts/linkcheck-external.mjs`).
+- **`tests/unit/troupe-fixture.test.ts`, "is deleted after the build, when it passes"** failed once on CI
+  (2026-10-26) and passed on a rerun. If it fails again, tell the owner and propose an issue. The unconfirmed guess is
+  a detached `git maintenance --auto` in the fixture's git; switching it off in `scripts/troupe-fixture.mjs` is the
+  likely fix.
 
 ## Guardrails
 

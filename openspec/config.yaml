@@ -88,6 +88,10 @@ context: |
     and decisions), then ask with findings, options and a recommendation.
   - Surface design decisions in the proposal or design before code depends on them. Visual and copy changes show
     the owner the result, at the widths that matter, before they're called done.
+  - Brand art (avatars, icons, characters) starts with option sheets, not final assets: first the treatment, then
+    each item's options, labelled with codes and rendered at the sizes that matter (for GitHub avatars 20, 40 and
+    120px, light and dark). Fewer, bolder strokes: anything that blobs at 40px is out. Record the picks in the design
+    before drawing the real sources.
   - Keep specs, code, tests and the brand guide in agreement; change them together.
   - When a change fixes a tracked issue, comment on the issue with the change and close it.
   - Commit in small steps with messages that say why.
