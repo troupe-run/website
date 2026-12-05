@@ -37,9 +37,10 @@ Every change, however small, follows one path.
    lands it once `test` and `guard (workflow rules)` pass on the queued commit. `claude review completed` must have
    passed on the pull request's head first: the review skips a merge group, which counts as passed. Merging,
    queueing and auto-merge are the owner's: the guard refuses them from an agent as `owner-only`. The
-   `troupe-run-merge` App queues safe pull requests by itself, but only when every commit is signed off, so it doesn't
-   queue the ones agents open here: the owner merges them. The owner's `gh pr merge <n> --rebase --admin` skips the
-   queue; it's for emergencies, such as clearing a stuck queue. `gh pr view` can't show the queue: ask GraphQL for
+   `troupe-run-merge` App also queues a pull request by itself once it judges it safe
+   ([development-workflow.md, "Auto-merge"](https://github.com/troupe-run/infrastructure/blob/main/docs/development-workflow.md#auto-merge)),
+   and asks for a sign-off only where `main`'s rules require DCO, which website's don't. The owner's
+   `gh pr merge <n> --rebase --admin` skips the queue; it's for emergencies, such as clearing a stuck queue. `gh pr view` can't show the queue: ask GraphQL for
    `pullRequest(number: <n>) { isInMergeQueue mergeQueueEntry { state } }`. To wait for a pull request's events, use
    `gh event listen --resource <pull request URL> --timeout 30m` rather than polling.
 7. **After the merge**, comment on the issue with the pull request and the archived change. That record goes on the

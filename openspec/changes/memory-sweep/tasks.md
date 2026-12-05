@@ -21,7 +21,13 @@
 
 ## 4. Pull request
 
-- [ ] 4.1 Draft pull request that closes #193.
-- [ ] 4.2 Act on Claude's review of the last push: fix or answer each finding, resolve only nits, raise decisions and
+- [x] 4.1 Draft pull request that closes #193.
+- [x] 4.2 Act on Claude's review of the last push: fix or answer each finding, resolve only nits, raise decisions and
       disputed must-fixes with the owner; mark ready once the review of the last push leaves none open.
 - [ ] 4.3 Archive the change on the branch; ask the owner to merge.
+
+## 5. Auto-merge without sign-off (infrastructure#486)
+
+- [x] 5.1 Once infrastructure#486 has merged, step 6 and the spec's merge scenario say the App asks for a sign-off only
+      where `main`'s rules require DCO, which website's don't.
+- [ ] 5.2 `uv run scripts/check.py` passes, and Claude's review of the last push is acted on, before 4.3.
