@@ -66,6 +66,10 @@ Brand: `docs/brand-guide.md`.
   on a port that's free at the time (`E2E_PORT` chooses one), so it never reuses your dev server or another
   worktree's. It serves `dist-fixture/` on a second port (`E2E_FIXTURE_PORT`), so run `npm run build:fixture` first.
   `npm run preview` serves a build on 4321 for you.
+- Both suites sync the real troupe-run/troupe when they start: vitest loads the Astro config, and the e2e preview
+  rebuilds `dist/`. To show a test fails against code the real tags would break, point `TROUPE_DOCS` at a clone with
+  no tags (`git clone --depth 1 --no-tags https://github.com/troupe-run/troupe <dir>`). Afterwards, rebuild `dist/`
+  and `dist-fixture/` with the real code. In a new worktree, run `npm ci` before reading any test result.
 - Brand images are rendered from `brand/`. If you change anything there, run `npm run assets:render` and commit
   the results. The check makes sure they match.
 
