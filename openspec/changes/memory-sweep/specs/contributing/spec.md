@@ -42,8 +42,8 @@ than restate them.
   `claude review completed` having passed on the pull request's head first (the review skips a merge group, which
   counts as passed)
 - **AND** it finds that the `troupe-run-merge` App can queue a pull request by itself once it judges it safe, asking
-  for a sign-off only where `main`'s rules require DCO, which website's don't, and that `gh pr view` can't show the queue while a
-  GraphQL query for `isInMergeQueue` and `mergeQueueEntry { state }` can
+  for a sign-off only where `main`'s rules require DCO, which website's don't, and that `gh pr view` can't show the
+  queue while a GraphQL query for `isInMergeQueue` and `mergeQueueEntry { state }` can
 - **AND** it finds no merge command for it to run: `gh pr merge` and **Merge when ready** are named only as the
   owner's, and `gh pr merge <n> --rebase --admin`, which skips the queue, as the owner's route for emergencies
 

@@ -40,7 +40,8 @@ Every change, however small, follows one path.
    `troupe-run-merge` App also queues a pull request by itself once it judges it safe
    ([development-workflow.md, "Auto-merge"](https://github.com/troupe-run/infrastructure/blob/main/docs/development-workflow.md#auto-merge)),
    and asks for a sign-off only where `main`'s rules require DCO, which website's don't. The owner's
-   `gh pr merge <n> --rebase --admin` skips the queue; it's for emergencies, such as clearing a stuck queue. `gh pr view` can't show the queue: ask GraphQL for
+   `gh pr merge <n> --rebase --admin` skips the queue; it's for emergencies, such as clearing a stuck queue.
+   `gh pr view` can't show the queue: ask GraphQL for
    `pullRequest(number: <n>) { isInMergeQueue mergeQueueEntry { state } }`. To wait for a pull request's events, use
    `gh event listen --resource <pull request URL> --timeout 30m` rather than polling.
 7. **After the merge**, comment on the issue with the pull request and the archived change. That record goes on the
