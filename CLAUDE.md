@@ -53,9 +53,10 @@ CLA. `uv run scripts/check.py` passes before each commit; it's the same check CI
 
 ## When things get tangled
 
-- **A check that reads troupe's `main`** (`tests/unit/vocabulary.test.ts` reads troupe's glossary) can't be committed
-  red here: the guard runs the check before every commit. Land troupe's part first, then `npm run docs:sync` and
-  commit (#145 tracks the wider problem).
+- **troupe's glossary is pinned.** `tests/unit/vocabulary.test.ts` reads it at the commit `troupe-glossary.json`
+  names, so a term troupe adds doesn't fail website's commits; the daily `vocabulary-daily.yml` opens an issue
+  instead. To take up troupe's newer terms, run `npm run vocabulary:pin` and add their brand guide §6 statuses in the
+  same commit. A bad pin fails the check, never the build (#145).
 - **Two changes that each fail the check without the other** land, with the owner's agreement, as one commit and one
   pull request: `git reset -q` (so the index is empty), cherry-pick the other change's proposal commit, apply its
   diff, commit once, close both issues and archive both changes.

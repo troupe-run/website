@@ -26,8 +26,9 @@ and the owner chose on 2026-12-07.
   on website's "kept term with no glossary row" rule. It could go on top later as an early warning.
 - An automated pull request that moves the pin. It needs a token whose pull requests run CI, which is an infrastructure
   change, and the statuses are the owner's call anyway.
-- Checking that the pin is on `main`'s history. The clone fetches only `main` and the tags, so a commit off them isn't
-  found there and already fails as "a commit troupe doesn't have".
+- Checking that the pin is on `main`'s history. `npm run vocabulary:pin` sets it from `main`, and a hand-written id is
+  reviewed like any change. (The cached clone is refreshed with only `main` and the tags, but its first `clone --bare`
+  copies every branch, so "the source has it" isn't the same as "it's on `main`".)
 - Changing what /docs is built from.
 
 ## Decisions
@@ -54,8 +55,8 @@ build fetched, with nothing fetched twice. Why record and not fail: troupe's pus
 fixture build runs against a throwaway troupe that never has the pinned commit. Failing the sync would turn a vocabulary
 problem into a broken deploy, which is the class of failure this change exists to remove.
 
-The source gains `commitId(ref)` (a full id, or null; commits only) and `readAt(commit, path)` (a file at a commit id,
-not through `refName`, which maps anything but `main` to a tag). The local source reads both from git. The manifest also
+The source gains `commitId(ref)` (a full id, or null; commits only), `readAt(commit, path)` (a file at a commit id,
+not through `refName`, which maps anything but `main` to a tag), and `mainId()`. The local source reads both from git. The manifest also
 records `troupeMain`, the commit id of the `main` the docs were built from, so the daily check's issue can name it. A
 local checkout's `main` is its working tree, so it records that checkout's `HEAD`.
 

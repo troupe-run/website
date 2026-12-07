@@ -2,15 +2,25 @@ import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { section, table } from './support/markdown';
+import { PIN_COMMAND, PIN_FILE, vocabularyDrift } from '../../scripts/vocabulary-lib.mjs';
 
 // The glossary is the single source of each term's meaning; the brand guide holds each term's status
-// (troupe-run/troupe#15, spec: vocabulary). The glossary is troupe's docs/prompt-book/glossary.md on main, read as
-// `npm run docs:sync` fetched it (troupe-run/website#23). troupe's own docs check holds the docs pages to the rules
-// for "TBC" and "project"; this one holds the brand guide, the landing copy and the site's own pages.
+// (troupe-run/troupe#15, spec: vocabulary). The glossary is troupe's docs/prompt-book/glossary.md at the commit
+// troupe-glossary.json pins, read as `npm run docs:sync` fetched it (troupe-run/website#23, #145). Pinned, so a term
+// troupe adds on main doesn't fail every website commit: the daily drift job (vocabulary-daily.yml) reports it
+// instead. troupe's own docs check holds the docs pages to the rules for "TBC" and "project"; this one holds the brand
+// guide, the landing copy and the site's own pages.
 const MANIFEST = 'src/generated/troupe-docs.json';
 if (!existsSync(MANIFEST))
   throw new Error(`${MANIFEST} is missing: run npm run docs:sync first, which fetches troupe's docs`);
-const GLOSSARY: string = JSON.parse(readFileSync(MANIFEST, 'utf8')).glossary;
+const PIN: { ref?: string; glossary?: string; problem?: string } | undefined = JSON.parse(
+  readFileSync(MANIFEST, 'utf8'),
+).glossaryPin;
+// A bad pin is reported, never replaced by main's glossary (spec: vocabulary, "The pinned glossary commit is a full
+// troupe commit id"). The sync records it rather than failing, so builds and deploys carry on.
+if (!PIN) throw new Error(`${MANIFEST} records no glossaryPin: run npm run docs:sync again`);
+if (PIN.problem) throw new Error(PIN.problem);
+const GLOSSARY = PIN.glossary!;
 const BRAND_GUIDE = 'docs/brand-guide.md';
 const GLOSSARY_SOURCE = 'https://github.com/troupe-run/troupe/blob/main/docs/prompt-book/glossary.md';
 
@@ -31,15 +41,21 @@ const vocabulary = () => table(section(readFileSync(BRAND_GUIDE, 'utf8'), '6.'))
 const isRejected = (status: string) => /^rejected\b/i.test(status);
 
 describe('the glossary and the brand guide list the same terms', () => {
+  it(`the glossary at the commit ${PIN_FILE} pins is the one read`, () => {
+    expect(PIN.ref).toMatch(/^[0-9a-f]{40}$/);
+    expect(readFileSync(PIN_FILE, 'utf8')).toContain(PIN.ref);
+  });
+
   it("every term the brand guide's §6 keeps has a glossary row, and every glossary row has a status there", () => {
-    const kept = vocabulary()
-      .rows.filter((r) => !isRejected(r[1]))
-      .map((r) => r[0]);
-    const glossary = glossaryTerms();
-    expect({
-      'kept in the guide, missing from the glossary': kept.filter((t) => !glossary.includes(t)),
-      'in the glossary, with no status in the guide': glossary.filter((t) => !kept.includes(t)),
-    }).toEqual({
+    const drift = vocabularyDrift(readFileSync(BRAND_GUIDE, 'utf8'), readFileSync(GLOSSARY, 'utf8'));
+    expect(
+      {
+        'kept in the guide, missing from the glossary': drift.keptMissing,
+        'in the glossary, with no status in the guide': drift.noStatus,
+      },
+      `The glossary is troupe's at ${PIN.ref} (${PIN_FILE}). A term only troupe's main has needs the pin moved: run ` +
+        `${PIN_COMMAND} and give the brand guide's §6 a status for each new term, in the same commit.`,
+    ).toEqual({
       'kept in the guide, missing from the glossary': [],
       'in the glossary, with no status in the guide': [],
     });
