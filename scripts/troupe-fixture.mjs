@@ -37,6 +37,11 @@ export function makeFixtureRepo(fixtureDir = FIXTURE) {
   const git = (args, env = ENV) => execFileSync('git', args, { cwd: path, env, stdio: ['ignore', 'pipe', 'pipe'] });
   try {
     git(['init', '--quiet', '--initial-branch=main']);
+    // No automatic maintenance, for every git command run here, the build's included. A commit otherwise leaves a
+    // detached `git maintenance` running, which deletes files in .git after the commit returns. If one goes while
+    // rmSync is removing the folder, rmSync on Linux stops early and reports success, so the folder is left behind
+    // (#208; design fixture-no-auto-maintenance D1).
+    git(['config', 'maintenance.auto', 'false']);
     const steps = readdirSync(fixtureDir)
       .filter((n) => /^\d+-/.test(n))
       .sort((a, b) => parseInt(a) - parseInt(b));

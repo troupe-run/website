@@ -27,6 +27,9 @@ export function makeRepo(): Repo {
   const path = mkdtempSync(join(tmpdir(), 'troupe-docs-test-'));
   const git = (...args: string[]) => execFileSync('git', args, { cwd: path, env: ENV, encoding: 'utf8' });
   git('init', '--quiet', '--initial-branch=main');
+  // No automatic maintenance, so no detached git is still deleting files in the folder when remove() runs
+  // (scripts/troupe-fixture.mjs says why; #208).
+  git('config', 'maintenance.auto', 'false');
   return {
     path,
     git,

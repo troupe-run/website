@@ -52,5 +52,5 @@ Reproduction (scratch scripts; the numbers go in the PR):
 - Out of scope: the sync's own cache clone (`scripts/troupe-docs-lib.mjs`'s `git fetch` into `.cache/troupe.git`). It
   can start auto maintenance as well, but it's production code and the cache is meant to last, so changing it is not a
   flake fix. `tests/unit/troupe-source.test.ts` fetches into temporary caches and deletes them afterwards, so the same
-  race can affect its cleanup. That goes in its own follow-up issue.
+  race can affect its cleanup. That goes in its own follow-up issue, #209.
 - Closes #208.

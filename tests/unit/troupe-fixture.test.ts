@@ -91,6 +91,55 @@ describe('the fixture troupe', () => {
     }
   });
 
+  // A detached `git maintenance` still deleting files in the folder made `rmSync` on Linux stop early and report
+  // success, leaving the folder behind (#208; design fixture-no-auto-maintenance D3). The fixture is made in a child
+  // process because `ENV` is read when the module is imported, and the environment gives maintenance work to do, as a
+  // larger repository would.
+  it('starts no background git maintenance, even when the environment would give it work', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'fixture-trace-'));
+    try {
+      const trace = join(dir, 'trace.json');
+      const module = new URL('../../scripts/troupe-fixture.mjs', import.meta.url).href;
+      const path = execFileSync(
+        process.execPath,
+        [
+          '--input-type=module',
+          '-e',
+          `const { makeFixtureRepo } = await import(${JSON.stringify(module)});
+           const repo = makeFixtureRepo();
+           process.stdout.write(repo.path);`,
+        ],
+        {
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            GIT_TRACE2_EVENT: trace,
+            GIT_CONFIG_COUNT: '2',
+            GIT_CONFIG_KEY_0: 'maintenance.loose-objects.enabled',
+            GIT_CONFIG_VALUE_0: 'true',
+            GIT_CONFIG_KEY_1: 'maintenance.loose-objects.auto',
+            GIT_CONFIG_VALUE_1: '1',
+          },
+        },
+      );
+      try {
+        const commands = readFileSync(trace, 'utf8')
+          .split('\n')
+          .filter(Boolean)
+          .map((line) => JSON.parse(line) as { event: string; argv?: string[] })
+          .filter((event) => event.event === 'start')
+          .map((event) => (event.argv ?? []).slice(1).join(' '));
+        expect(commands).toContain('commit --quiet -m 4-main');
+        expect(commands.filter((command) => command.startsWith('maintenance'))).toEqual([]);
+        expect(git(path, 'config', '--get', 'maintenance.auto')).toBe('false');
+      } finally {
+        rmSync(path, { recursive: true, force: true });
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('is deleted after the build, when it passes', () => {
     const path = withFixtureRepo((p: string) => p);
     expect(existsSync(path)).toBe(false);
