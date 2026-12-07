@@ -45,8 +45,8 @@
 ## 5. Finish
 
 - [x] 5.1 `openspec validate pin-troupe-glossary --strict` passes, and `uv run scripts/check.py` passes.
-- [ ] 5.2 File the infrastructure issue that adds `vocabulary-daily.yml` to the schedule watch, on the board, and link
-  it from the pull request.
+- [x] 5.2 File the infrastructure issue that adds `vocabulary-daily.yml` to the schedule watch, on the board, and link
+  it from the pull request. (troupe-run/infrastructure#532, on the board.)
 
 ## Workflow follow-up
 
