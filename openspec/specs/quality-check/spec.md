@@ -200,6 +200,12 @@ folder, SHALL have no remote, and SHALL be deleted after the build. Its output S
 - **WHEN** the fixture build finishes, passing or failing
 - **THEN** its temporary repository is gone, and no tag was created in any repository but that one
 
+#### Scenario: No git process outlives its command in the fixture troupe
+- **WHEN** a git command runs in the fixture troupe, while it's made, during the build or afterwards, including when
+  the environment's git config would give background maintenance work to do
+- **THEN** it starts no background maintenance, so nothing is still writing in the folder when it's deleted, and the
+  folder is gone once the deletion returns, on Linux and macOS alike
+
 #### Scenario: A broken version feature
 - **WHEN** a change makes the version menu link an archived page to the wrong version
 - **THEN** the end-to-end tests of the fixture build fail, naming the page and the link
