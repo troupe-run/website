@@ -228,6 +228,14 @@ describe('the drift issue', () => {
     expect(decideDrift({ drift, openIssue: issue({ body: '<!-- vocabulary-drift: {bad} -->' }) })).toEqual({
       action: 'comment',
     });
+    for (const body of [
+      '<!-- vocabulary-drift: {} -->',
+      '<!-- vocabulary-drift: {"keptMissing":[],"noStatus":"tool","rejectedPresent":[]} -->',
+      '<!-- vocabulary-drift: {"keptMissing":[1],"noStatus":[],"rejectedPresent":[]} -->',
+    ]) {
+      expect(lastReported({ body }), body).toBeNull();
+      expect(decideDrift({ drift, openIssue: issue({ body }) }), body).toEqual({ action: 'comment' });
+    }
   });
 
   it('hands the board job the issue it opened or commented on, and nothing otherwise', () => {
