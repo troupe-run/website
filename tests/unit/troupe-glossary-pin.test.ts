@@ -57,7 +57,7 @@ describe('the sync and the pinned glossary', () => {
   it.each([
     ['no pin file', undefined, /troupe-glossary\.json: is missing/],
     ['a branch name', JSON.stringify({ ref: 'main' }), /ref must be a full commit id[^]*got "main"/],
-    ['a commit troupe lacks', pinText('0'.repeat(40)), /ref 0{40} isn't a commit of troupe-run\/troupe/],
+    ['a commit troupe lacks', pinText('0'.repeat(40)), /ref 0{40} isn't a commit the troupe source has/],
     ['invalid JSON', '{', /is not valid JSON/],
   ])('with %s, the sync still succeeds, records the problem and writes no pinned glossary', async (_, pin, problem) => {
     const { repo } = troupe();

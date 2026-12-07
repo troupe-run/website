@@ -562,7 +562,10 @@ export function pinnedGlossary(source, root) {
   const pin = parsePin(existsSync(at) ? readFileSync(at, 'utf8') : undefined);
   if ('problem' in pin) return pin;
   if (source.commitId(pin.ref) === null)
-    return { ref: pin.ref, problem: pinNotFound(pin.ref, "isn't a commit of troupe-run/troupe's main or tags") };
+    return {
+      ref: pin.ref,
+      problem: pinNotFound(pin.ref, "isn't a commit the troupe source has (troupe-run/troupe, or TROUPE_DOCS)"),
+    };
   const text = source.readAt(pin.ref, GLOSSARY_PATH);
   if (text === null) return { ref: pin.ref, problem: pinNotFound(pin.ref, `has no ${GLOSSARY_PATH}`) };
   return { ref: pin.ref, text };
