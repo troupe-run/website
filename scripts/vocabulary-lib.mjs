@@ -175,11 +175,16 @@ export function lastReported({ body = '', comments = [] }) {
   for (const text of [...comments.map((c) => c.body)].reverse().concat(body)) {
     const m = MARKER.exec(text);
     if (m) {
+      let value;
       try {
-        return JSON.parse(m[1]);
+        value = JSON.parse(m[1]);
       } catch {
         return null;
       }
+      // A marker edited by hand may parse yet lack a list; it then reads as no marker, so the run comments.
+      const lists = ['keptMissing', 'noStatus', 'rejectedPresent'];
+      const valid = lists.every((k) => Array.isArray(value?.[k]) && value[k].every((t) => typeof t === 'string'));
+      return valid ? value : null;
     }
   }
   return null;
