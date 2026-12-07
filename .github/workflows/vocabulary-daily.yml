@@ -1,0 +1,59 @@
+name: Vocabulary drift (daily)
+# Compares the brand guide's §6 with troupe's glossary on troupe's main. Website's own vocabulary check reads the glossary
+# at the commit troupe-glossary.json pins, so a term troupe adds never fails unrelated website work; this run reports it
+# instead (spec: vocabulary; troupe-run/website#145, pin-troupe-glossary design D4). Drift opens one "troupe's glossary
+# has terms the brand guide has no status for" issue, or comments on the open one when the drift changes; agreement
+# closes it. Drift alone leaves the run green: the issue is the signal. Scheduled (and by hand) only, never on pull
+# requests. When drift opens or comments on the issue, the board job puts it on the troupe roadmap board (project 1).
+# Only the board job can read the board App's key, and it runs no code from this repository or npm.
+on:
+  schedule:
+    - cron: '41 4 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      issue-url: ${{ steps.check.outputs.issue-url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run docs:sync
+      - id: check
+        run: node scripts/vocabulary-drift.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+  board:
+    # drift hands over a URL only when it opened or commented on the issue.
+    needs: drift
+    if: ${{ !cancelled() && needs.drift.outputs.issue-url != '' }}
+    runs-on: ubuntu-latest
+    environment: board
+    permissions: {}
+    steps:
+      - uses: actions/create-github-app-token@v3
+        id: token
+        with:
+          client-id: ${{ vars.BOARD_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BOARD_APP_PRIVATE_KEY }}
+          owner: troupe-run
+          permission-organization-projects: write
+      - env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          ISSUE_URL: ${{ needs.drift.outputs.issue-url }}
+        run: |
+          # drift runs third-party code, so what it hands over is checked before it's used.
+          if [[ ! "$ISSUE_URL" =~ ^https://github\.com/troupe-run/website/issues/[0-9]+$ ]]; then
+            printf '::error::issue-url from the drift job is not an issue in troupe-run/website: %q\n' "$ISSUE_URL"
+            exit 1
+          fi
+          gh project item-add 1 --owner troupe-run --url "$ISSUE_URL"

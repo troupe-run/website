@@ -21,6 +21,7 @@ import { TroupeDocsError } from './troupe-error.mjs';
 import { buildProtocol, writeProtocol } from './protocol-lib.mjs';
 import { releaseVersion } from './release-tag.mjs';
 import { refuseOddPath, repoLinkProblems } from './troupe-repo-links.mjs';
+import { PIN_FILE, parsePin, pinNotFound } from './vocabulary-lib.mjs';
 
 export { TroupeDocsError };
 
@@ -271,6 +272,24 @@ function fromGit(gitArgs) {
     read: (ref, path) => readFile(ref, `docs/${path}`),
     /** Any file in the repository at `ref`, such as troupe's own page-contract module, for the drift tests. */
     readRepo: (ref, path) => git([...gitArgs, 'show', `${refName(ref)}:${path}`]),
+    /** `id` when it's the full id of a commit the repository has, otherwise null (pin-troupe-glossary design D2). */
+    commitId: (id) => {
+      try {
+        return git([...gitArgs, 'rev-parse', '--verify', '--quiet', `${id}^{commit}`]).trim() === id ? id : null;
+      } catch {
+        return null;
+      }
+    },
+    /** A file at a commit, named by its full id rather than as a branch or tag, or null when the commit lacks it. */
+    readAt: (id, path) => {
+      try {
+        return git([...gitArgs, 'show', `${id}:${path}`]);
+      } catch {
+        return null;
+      }
+    },
+    /** The commit id of main, which /docs/next/ and the glossary on main were read from. */
+    mainId: () => git([...gitArgs, 'rev-parse', '--verify', '--quiet', 'refs/heads/main^{commit}']).trim(),
     date: (ref, path) =>
       git([...gitArgs, 'log', '-1', '--format=%cI', refName(ref), '--', `docs/${path}`]).trim() || null,
     tags: () =>
@@ -379,6 +398,8 @@ function local(value) {
   return {
     kind: 'local',
     ...tagged,
+    // main is the working tree, so the commit it stands on is the checkout's HEAD.
+    mainId: () => git(['-C', root, 'rev-parse', '--verify', 'HEAD^{commit}']).trim(),
     listTree,
     readFile,
     exists,
@@ -405,6 +426,9 @@ function local(value) {
  * @property {(ref: string, path: string) => string} readRepo
  * @property {(ref: string, path: string) => string | null} date
  * @property {(ref: string) => boolean} hasRef whether `ref` is `main`, a tag or a commit the source has
+ * @property {(id: string) => string | null} commitId `id` if it's the full id of a commit the source has, else null
+ * @property {(id: string, path: string) => string | null} readAt a file at a commit id, or null if it lacks the file
+ * @property {() => string} mainId the commit id of main (a local checkout's HEAD)
  * @property {(links: { ref: string, path: string }[]) => boolean[]} exists whether each path is a file or folder at its
  *   ref; a local checkout's `main` is its working tree
  */
@@ -475,8 +499,16 @@ export function renderPage(version, page) {
  * Replaces `outDir` with every version's pages, and writes the manifest. Refuses to clear a folder it didn't make.
  * `protocol` is what /protocol/ was built from, recorded for its page and the tests (protocol-schemas design D1).
  * @param {{ copies: { prefix: string, ref: string, files: number }[], releases: string[] }} [protocol]
+ * @param {{ glossaryPin?: object, troupeMain?: string }} [vocabulary] what the vocabulary check and the drift job read
  */
-export function writeDocs(versions, outDir, manifestPath, releases = [], protocol = { copies: [], releases: [] }) {
+export function writeDocs(
+  versions,
+  outDir,
+  manifestPath,
+  releases = [],
+  protocol = { copies: [], releases: [] },
+  vocabulary = {},
+) {
   if (existsSync(outDir) && readdirSync(outDir).length && !existsSync(join(outDir, MARKER))) {
     throw new TroupeDocsError(
       `${outDir} holds files the docs sync didn't write, so it won't replace them. Fix: move them, then run it again.`,
@@ -506,10 +538,44 @@ export function writeDocs(versions, outDir, manifestPath, releases = [], protoco
     // released (spec: roadmap).
     releases,
     protocol,
+    // The glossary at the pinned commit, or the pin's problem, for the vocabulary check; and main's commit id, which
+    // the daily drift issue names (pin-troupe-glossary design D2).
+    ...vocabulary,
   };
   mkdirSync(dirname(manifestPath), { recursive: true });
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
   return manifest;
+}
+
+export const GLOSSARY_PATH = 'docs/prompt-book/glossary.md';
+
+/**
+ * The glossary at the commit `troupe-glossary.json` pins, or what's wrong with the pin (spec: vocabulary;
+ * pin-troupe-glossary design D1, D2). Never throws for a bad pin: the vocabulary check reports it, and the build, which
+ * troupe's pushes to main deploy, carries on.
+ * @param {Pick<Source, 'commitId' | 'readAt'>} source
+ * @param {string} root
+ * @returns {{ ref?: string, text: string } | { ref?: string, problem: string }}
+ */
+export function pinnedGlossary(source, root) {
+  const at = join(root, PIN_FILE);
+  const pin = parsePin(existsSync(at) ? readFileSync(at, 'utf8') : undefined);
+  if ('problem' in pin) return pin;
+  if (source.commitId(pin.ref) === null)
+    return { ref: pin.ref, problem: pinNotFound(pin.ref, "isn't a commit of troupe-run/troupe's main or tags") };
+  const text = source.readAt(pin.ref, GLOSSARY_PATH);
+  if (text === null) return { ref: pin.ref, problem: pinNotFound(pin.ref, `has no ${GLOSSARY_PATH}`) };
+  return { ref: pin.ref, text };
+}
+
+/** Writes the pinned glossary, if the pin is good, and returns its entry in the manifest. */
+function writePinnedGlossary(pinned, root) {
+  const at = join(root, 'src', 'generated', 'troupe-glossary-pinned.md');
+  rmSync(at, { force: true });
+  if (!('text' in pinned)) return pinned;
+  mkdirSync(dirname(at), { recursive: true });
+  writeFileSync(at, pinned.text);
+  return { ref: pinned.ref, glossary: at };
 }
 
 /**
@@ -530,11 +596,14 @@ export async function sync({ env = process.env, root, remote, open = openSource 
     .filter((t) => releaseVersion(t))
     .map((tag) => ({ tag, date: dates[tag] }));
   const summary = writeProtocol(protocol, join(root, 'public', 'protocol'));
+  const glossaryPin = writePinnedGlossary(pinnedGlossary(source, root), root);
+  const troupeMain = source.mainId();
   return writeDocs(
     versions,
     join(root, 'src', 'content', 'docs', 'docs'),
     join(root, 'src', 'generated', 'troupe-docs.json'),
     releases,
     summary,
+    { glossaryPin, troupeMain },
   );
 }
