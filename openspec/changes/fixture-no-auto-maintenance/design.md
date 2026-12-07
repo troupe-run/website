@@ -24,7 +24,7 @@ See proposal.md, "Why", for the cause and the reproduction. Two facts shape the 
 
 - Working around `rmSync`'s `ENOENT` handling (a check-and-retry after removal). That treats the symptom, and a writer
   that's still running can put things back after any retry.
-- The sync's cache clone in `scripts/troupe-docs-lib.mjs` (see proposal.md, "Impact"). It goes in a follow-up issue.
+- The sync's cache clone in `scripts/troupe-docs-lib.mjs` (see proposal.md, "Impact"). It goes in a follow-up issue, #209.
 
 ## Decisions
 

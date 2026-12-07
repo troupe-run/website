@@ -65,10 +65,14 @@ CLA. `uv run scripts/check.py` passes before each commit; it's the same check CI
 - **A script that finds an existing issue** lists issues and filters in code. `gh issue list --author` and `--search`
   go through GitHub's search, which can miss an issue an Action opened minutes before
   (`scripts/linkcheck-external.mjs`).
-- **`tests/unit/troupe-fixture.test.ts`, "is deleted after the build, when it passes"** failed once on CI
-  (2026-10-26) and passed on a rerun. If it fails again, tell the owner and propose an issue. The unconfirmed guess is
-  a detached `git maintenance --auto` in the fixture's git; switching it off in `scripts/troupe-fixture.mjs` is the
-  likely fix.
+- **A git repository a test makes and deletes turns automatic maintenance off** (`git config maintenance.auto false`
+  right after `git init`, as `scripts/troupe-fixture.mjs` and `tests/unit/support/git-repo.ts` do). Otherwise each
+  commit leaves a detached `git maintenance` deleting files in `.git`. If one goes while `rmSync` is removing the
+  folder, `rmSync` on Linux stops early and reports success, so the folder is left behind. That was the
+  "is deleted after the build, when it passes" flake (#208). On macOS the same race throws `ENOTEMPTY` instead.
+- **Run `npx vitest` one at a time in a worktree.** Each run's Astro config runs the docs sync into `public/`, so
+  parallel runs collide. If the sync then says `public/protocol` "holds files the docs sync didn't write", move that
+  generated folder aside and run `npm run docs:sync`.
 
 ## Guardrails
 
