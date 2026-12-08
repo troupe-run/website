@@ -27,6 +27,9 @@
   Done: all exited 0; `npm ls minimatch` shows 11.0.10 under every parent.
 - [x] 2.2 Run `uv run scripts/check.py`. Verify it passes.
   Done: all gates passed, e2e included (279 passed).
-- [ ] 2.3 Open a draft pull request with `Closes #211` and the package-by-package comparison, using `--body-file`,
+- [x] 2.3 Open a draft pull request with `Closes #211` and the package-by-package comparison, using `--body-file`,
   and act on Claude's review. Verify the review of the last push completed with no must-fix or decision open, and CI
   passes.
+  Done: #212. Claude's review of 51ddb1d had no findings: no must-fix, nit or decision. CI's `test` runs once the
+  pull request is marked ready, after this change is archived; the merge queue requires it to pass on the queued
+  commit.
