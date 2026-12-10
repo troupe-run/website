@@ -76,7 +76,7 @@ than restate them.
 #### Scenario: An agent proposes a change
 - **WHEN** a coding agent reads CLAUDE.md's OpenSpec step
 - **THEN** it finds that it commits the proposal before editing any code, because the guard refuses a commit that
-  leaves tracked edits out and skips the check only for a commit of planning files alone
+  leaves tracked edits out and runs only the complexity and size gates for a commit of planning files alone
 
 #### Scenario: An agent folds another issue into an archived change
 - **WHEN** a coding agent needs to add another issue to a change that's archived on its branch but not merged
