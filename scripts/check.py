@@ -4,7 +4,7 @@
 # ///
 """Run every quality gate, in order, stopping at the first failure.
 
-Usage: uv run scripts/check.py [--base REV]
+Usage: uv run scripts/check.py [--base REV] [--scope NAME]...
        uv run scripts/check.py --delivery
 
 The same script runs locally and in CI's `test` job, so the two can't diverge (spec:
@@ -23,6 +23,10 @@ With --delivery, it runs the checks troupe-run/infrastructure runs on website's 
 written over it, uncommitted (infrastructure#460): every test under scripts/tests/, which import the
 delivered scripts. It measures nothing against a base, needs no Node, reads no GITHUB_* variable and
 leaves the git hooks alone (spec: quality-check; delivery-entry design D1).
+
+With --scope, it runs only the gates SCOPES names for those scopes: the guard passes it for a
+commit whose paths scripts/check-paths.toml puts in a scope, and only there (planning-scope design
+D3). `--scope planning` measures the complexity and size of the work and runs no test, build or lint.
 
 uv runs it on Python 3.14 or later (owner, 2026-12-02; design D3).
 """
@@ -84,6 +88,22 @@ def script_tests() -> tuple[str, list[str]]:
 def delivery_gates() -> list[tuple[str, list[str]]]:
     """The checks for a delivery written over main (spec: quality-check; delivery-entry design D1)."""
     return [script_tests()]
+
+
+SCOPES: dict[str, tuple[str, ...]] = {
+    # openspec/**, docs/superpowers/** and CLAUDE.md: no gate source reads them, and the size gate
+    # measures them (#214). Complexity measures only code, but it's the other gate that measures the
+    # work, and it costs a second (planning-scope design D3).
+    "planning": ("complexity", "size"),
+}
+"""Each scope scripts/check-paths.toml declares, and the labels of the gates it runs, in the full
+check's order. scripts/tests/test_check.py fails when the two disagree."""
+
+
+def scoped(steps: list[tuple[str, list[str]]], scopes: Sequence[str]) -> list[tuple[str, list[str]]]:
+    """The steps any of these scopes names, in the full check's order."""
+    wanted = {label for scope in scopes for label in SCOPES[scope]}
+    return [(label, command) for label, command in steps if label in wanted]
 
 
 def gates(
@@ -168,10 +188,16 @@ def run_gates(steps: list[tuple[str, list[str]]], cwd: Path) -> int:
 
 
 def main(argv: Sequence[str] | None = None, root: Path = ROOT) -> int:
-    # --base for the quality gates, and --delivery; this repository declares no scopes, so the guard
-    # never passes --scope (design D4).
+    # --base for the quality gates, --scope from the guard for a scoped commit (planning-scope design
+    # D3, D4), and --delivery.
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     parser.add_argument("--base", help="the commit the complexity, size and audit gates compare with")
+    parser.add_argument(
+        "--scope",
+        action="append",
+        choices=sorted(SCOPES),
+        help="run only the gates this scope of scripts/check-paths.toml needs (repeatable)",
+    )
     parser.add_argument(
         "--delivery",
         action="store_true",
@@ -184,9 +210,16 @@ def main(argv: Sequence[str] | None = None, root: Path = ROOT) -> int:
                 "check: --delivery measures nothing against a base, so it takes no --base. "
                 "Fix: run `uv run scripts/check.py --delivery` alone."
             )
+        if args.scope:
+            sys.exit(
+                "check: --delivery runs its own checks, so it takes no --scope. "
+                "Fix: run `uv run scripts/check.py --delivery` alone."
+            )
         # No gates(): it needs Node and reads QUALITY_GATES_LEG. No hooks: they write git config.
         return run_gates(delivery_gates(), root)
     steps = gates(base=args.base)
+    if args.scope:
+        steps = scoped(steps, args.scope)
     activated = activate_git_hooks(root)
     if activated is not None:
         print(f"check: {activated}", flush=True)
