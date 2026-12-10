@@ -210,8 +210,9 @@ class Arguments(unittest.TestCase):
             self.assertRaises(SystemExit),
         ):
             check.main(["--scope", "docs"])
-        self.assertIn("'docs'", err.getvalue())
-        self.assertIn("'planning'", err.getvalue())
+        # Python 3.14's argparse lists the choices bare and 3.15's quotes them, so neither form is
+        # matched exactly.
+        self.assertRegex(err.getvalue(), r"invalid choice: '?docs'? \(choose from '?planning'?\)")
 
     def test_the_planning_scope_runs_complexity_and_size_with_the_base_and_nothing_else(self) -> None:
         with tempfile.TemporaryDirectory() as bin_dir:
