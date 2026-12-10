@@ -5,6 +5,28 @@
 
 ## MODIFIED Requirements
 
+### Requirement: The check refuses arguments it doesn't take
+The check SHALL take `--base <commit>`, what the complexity, size and audit gates judge the work against;
+`--scope <name>`, repeatable, a scope `scripts/check-paths.toml` declares; and `--delivery`, which runs a delivery's
+checks instead. Any other argument or scope SHALL be a usage error before any gate runs. `--delivery` with `--base` or
+`--scope` SHALL be refused before any gate runs, naming both.
+
+#### Scenario: An unexpected argument
+- **WHEN** a contributor runs `uv run scripts/check.py --scope docs`
+- **THEN** it exits non-zero with a usage error naming `docs` and `planning`, and runs no gate
+
+#### Scenario: A base is named
+- **WHEN** CI runs `uv run scripts/check.py --base <sha>`
+- **THEN** the complexity gate judges the functions, and the size gate the files, changed since that commit
+
+#### Scenario: A delivery with a base
+- **WHEN** someone runs `uv run scripts/check.py --delivery --base <sha>`
+- **THEN** it exits non-zero naming `--delivery` and `--base`, and runs no gate
+
+#### Scenario: A delivery with a scope
+- **WHEN** someone runs `uv run scripts/check.py --delivery --scope planning`
+- **THEN** it exits non-zero naming `--delivery` and `--scope`, and runs no gate
+
 ### Requirement: A commit runs only what its paths need
 `scripts/check-paths.toml` SHALL declare `version = 1`, a `skip` group of paths no gate reads, and a `planning`
 scope of `openspec/**`, `docs/superpowers/**` and `CLAUDE.md`. Staging only skipped paths needs no check; only skipped
