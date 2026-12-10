@@ -38,10 +38,17 @@
 
 ## 4. Verification
 
-- [ ] 4.1 Run the scope end to end: stage a change to a main spec that grows it above `[size] block_above` in a
+- [x] 4.1 Run the scope end to end: stage a change to a main spec that grows it above `[size] block_above` in a
   scratch commit attempt and see the guard run `scripts/check.py --scope planning` and the size gate refuse it, then
   undo it; then commit this change's own planning files and see the guard run the scope and pass. Record both outputs.
-- [ ] 4.2 `uv run scripts/check.py` (the full check) passes, and `openspec validate planning-scope --strict` passes.
+  - Refused: `openspec/specs/vocabulary/spec.md` grown to 63,421 bytes and committed alone. `guard: only openspec/** is
+    staged; running scripts/check.py --scope planning instead of the full check`, then `complexity passed in 0.1s`,
+    `size: FAIL openspec/specs/vocabulary/spec.md: grew from 10,921 to 63,421 bytes, above the limit of 49,152`,
+    `guard: commit-checks: the size gate failed.` Restored with `git restore --staged --worktree`.
+  - Passed: the commit that ticks these tasks stages only this file; its guard output is in the pull request.
+- [x] 4.2 `uv run scripts/check.py` (the full check) passes, and `openspec validate planning-scope --strict` passes.
+  - The guard ran the full check for ff76431: `check: all gates passed`, `guard: the check passed in 135s` (279 e2e
+    tests passed). `openspec validate planning-scope --strict`: `Change 'planning-scope' is valid`.
 
 ## Workflow follow-up
 
