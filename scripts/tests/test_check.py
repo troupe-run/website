@@ -241,7 +241,7 @@ class Arguments(unittest.TestCase):
                 self.assertTrue(labels)
                 self.assertLessEqual(set(labels), set(LABELS))
 
-    def test_base_is_the_one_option_and_reaches_the_gates(self) -> None:
+    def test_base_reaches_the_gates(self) -> None:
         with (
             mock.patch.object(check, "run_gates", return_value=0) as run_gates,
             mock.patch.object(check, "gates", return_value=[]) as gates,

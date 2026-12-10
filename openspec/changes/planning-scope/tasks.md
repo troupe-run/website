@@ -28,6 +28,13 @@
   - `check.py tests passed in 1.1s`, `check: all gates passed` (72 tests). `uv run scripts/check.py --scope docs`
     exits 2: `argument --scope: invalid choice: 'docs' (choose from 'planning')`.
 
+- [x] 2.4 The main spec's "The check refuses arguments it doesn't take" still said `--scope` is refused because no
+  scope is declared (Claude's review of e8eecb6, must-fix): the delta modifies it to name `--scope` and the
+  `--delivery` with `--scope` refusal, and `test_base_is_the_one_option_and_reaches_the_gates` is renamed
+  `test_base_reaches_the_gates`, since `--base` is no longer the one option. Verify: `openspec validate planning-scope
+  --strict` passes, and `uv run scripts/check.py --delivery` passes.
+  - `Change 'planning-scope' is valid`; the delivery check below.
+
 ## 3. Docs
 
 - [x] 3.1 CLAUDE.md's OpenSpec step: a commit of planning files alone runs only the complexity and size gates.
