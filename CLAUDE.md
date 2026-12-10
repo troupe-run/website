@@ -17,7 +17,8 @@ Every change, however small, follows one path.
 2. **An OpenSpec change** says how: `/openspec-propose <name>`, on a branch named exactly `<name>`. Its proposal
    cites the issue. Design decisions are surfaced in the proposal or design before code depends on them. Commit the
    proposal (`docs(openspec): propose <name>`) before editing any code: the guard refuses a commit that leaves
-   tracked edits out, and skips the check only for a commit of planning files alone (`scripts/check-paths.toml`).
+   tracked edits out, and runs only the complexity and size gates for a commit of planning files alone
+   (`scripts/check-paths.toml`).
 3. **`/openspec-apply-change`** builds it. A task is ticked only when its verification has run and passed.
 4. **A draft pull request** closes the issue (`Closes #n`): `gh pr create --draft`. Claude reviews it; CI's `test`
    waits until it's marked ready.

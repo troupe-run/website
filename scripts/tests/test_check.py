@@ -187,8 +187,10 @@ class QualityGates(unittest.TestCase):
 
 
 class Arguments(unittest.TestCase):
-    def test_any_argument_is_a_usage_error_before_any_gate_runs(self) -> None:
-        for argv in (["--scope", "docs"], ["docs"]):
+    def test_an_unknown_scope_or_a_positional_argument_is_a_usage_error_before_any_gate_runs(
+        self,
+    ) -> None:
+        for argv in (["--scope", "docs"], ["--scope", "planning", "--scope", "docs"], ["docs"]):
             with (
                 self.subTest(argv=argv),
                 mock.patch.object(check, "run_gates") as run_gates,
@@ -201,6 +203,43 @@ class Arguments(unittest.TestCase):
             self.assertIn("usage:", err.getvalue())
             run_gates.assert_not_called()
             gates.assert_not_called()
+
+    def test_an_unknown_scope_s_error_names_it_and_the_known_scopes(self) -> None:
+        with (
+            contextlib.redirect_stderr(io.StringIO()) as err,
+            self.assertRaises(SystemExit),
+        ):
+            check.main(["--scope", "docs"])
+        self.assertIn("'docs'", err.getvalue())
+        self.assertIn("'planning'", err.getvalue())
+
+    def test_the_planning_scope_runs_complexity_and_size_with_the_base_and_nothing_else(self) -> None:
+        with tempfile.TemporaryDirectory() as bin_dir:
+            env = {"PATH": fake_tools(Path(bin_dir))}
+            full = check.gates
+            with (
+                mock.patch.object(check, "gates", side_effect=lambda base: full(env, base)),
+                mock.patch.object(check, "run_gates", return_value=0) as run_gates,
+                mock.patch.object(check, "activate_git_hooks", return_value=None),
+            ):
+                self.assertEqual(check.main(["--scope", "planning", "--base", "abc123"]), 0)
+        steps = run_gates.call_args.args[0]
+        self.assertEqual([label for label, _ in steps], ["complexity", "size"])
+        for _, command in steps:
+            self.assertEqual(command[-2:], ["--base", "abc123"])
+
+    def test_a_scope_given_twice_runs_its_gates_once(self) -> None:
+        steps = [(label, python("pass")) for label in LABELS]
+        self.assertEqual(
+            [label for label, _ in check.scoped(steps, ["planning", "planning"])],
+            ["complexity", "size"],
+        )
+
+    def test_every_gate_a_scope_names_is_a_gate_of_the_full_check(self) -> None:
+        for scope, labels in check.SCOPES.items():
+            with self.subTest(scope=scope):
+                self.assertTrue(labels)
+                self.assertLessEqual(set(labels), set(LABELS))
 
     def test_base_is_the_one_option_and_reaches_the_gates(self) -> None:
         with (
@@ -258,6 +297,17 @@ class Delivery(unittest.TestCase):
             code = check.main(["--delivery"], root=ROOT)
         self.assertEqual(code, 1)
         self.assertRegex(out.getvalue().splitlines()[-1], r"^check: check\.py tests failed \(exit 1\)")
+
+    def test_a_delivery_with_a_scope_is_refused_naming_both_before_any_gate(self) -> None:
+        with (
+            mock.patch.object(check, "run_gates") as run_gates,
+            self.assertRaises(SystemExit) as raised,
+        ):
+            check.main(["--delivery", "--scope", "planning"])
+        message = str(raised.exception.code)
+        self.assertIn("--delivery", message)
+        self.assertIn("--scope", message)
+        run_gates.assert_not_called()
 
     def test_a_delivery_with_a_base_is_refused_naming_both_before_any_gate(self) -> None:
         with (
@@ -402,21 +452,35 @@ def skipped_files(entry: str) -> list[str]:
 
 
 class CheckPaths(unittest.TestCase):
-    def test_the_declaration_is_version_1_skips_openspec_and_declares_no_scopes(self) -> None:
+    def test_the_declaration_is_version_1_skips_claude_and_scopes_the_planning_files(self) -> None:
         data = declaration()
         self.assertEqual(data["version"], 1)
-        self.assertIn("openspec/**", data["skip"]["paths"])
-        self.assertNotIn("scopes", data)
+        self.assertEqual(data["skip"]["paths"], [".claude/**"])
+        self.assertEqual(
+            data["scopes"],
+            {"planning": {"paths": ["openspec/**", "docs/superpowers/**", "CLAUDE.md"]}},
+        )
 
-    def test_no_gate_source_names_a_skipped_file(self) -> None:
-        # The guard skips the check for a commit that stages only these, so a gate that read one
-        # could break unchecked until CI (design D5). Directory entries are also matched by their
+    def test_the_check_knows_exactly_the_scopes_the_declaration_declares(self) -> None:
+        # The guard passes `--scope <name>` for each declared scope a commit's paths are in, so a
+        # scope check.py doesn't know would fail every such commit, and one it knows but the
+        # declaration doesn't is never run (planning-scope design D3).
+        self.assertEqual(sorted(check.SCOPES), sorted(declaration().get("scopes", {})))
+
+    def test_no_gate_source_names_a_skipped_or_planning_file(self) -> None:
+        # The guard skips the check for a commit that stages only skipped paths, and runs only the
+        # complexity and size gates for one of planning paths, so a gate that read one could break
+        # unchecked until CI (design D5; planning-scope design D3). Directory entries are also matched by their
         # prefix (`openspec/`); docs/ only by its files, since the site's routes say /docs/. URLs
         # are left out: a link to another repository's CONTRIBUTING.md isn't this one's file. Only
         # what git would commit is a source: the docs a build fetches from troupe are ignored, and
         # troupe holds them to their own rules.
+        data = declaration()
         needles = set()
-        for entry in declaration()["skip"]["paths"]:
+        unread = data["skip"]["paths"] + [
+            entry for scope in data.get("scopes", {}).values() for entry in scope["paths"]
+        ]
+        for entry in unread:
             needles.update(skipped_files(entry))
             if entry.endswith("/**") and entry != "docs/**":
                 needles.add(entry[:-2])
@@ -425,16 +489,60 @@ class CheckPaths(unittest.TestCase):
     @unittest.skipUnless(
         (ROOT / "scripts" / "guard.py").exists(), "the guard isn't delivered yet"
     )
-    def test_the_guard_skips_an_openspec_only_commit_and_fully_checks_one_touching_src(
+    def test_no_file_the_size_gate_measures_is_skipped(self) -> None:
+        # Ported from troupe-run/infrastructure's scripts/tests/test_guard_check_paths.py (#548). A
+        # skipped path runs no gate before a commit, so a file the size gate measures must be in a
+        # scope or in no group (planning-scope design D5; #214). Text files only, as git sees them
+        # (`git grep -I`), since the size gate doesn't measure binary ones.
+        import guard
+        import quality_gates
+
+        skip = guard.check_paths(CHECK_PATHS.read_text(encoding="utf-8")).skip
+        size = quality_gates.read_config(ROOT).size
+        assert size is not None
+        listed = subprocess.run(
+            ["git", "grep", "-I", "--name-only", "-z", "-e", ""],
+            cwd=ROOT, capture_output=True, check=True, env=guard._git_env(),
+        ).stdout.decode()  # fmt: skip
+        delivered = quality_gates.delivered_paths(ROOT)
+        measured = [
+            path
+            for path in listed.split("\0")
+            if path and path not in delivered and not quality_gates.excluded(path, size.exclude)
+        ]
+        self.assertTrue(measured, "the size gate measures some tracked file")
+        skipped = [
+            f"{path} (skipped by `{entry}`)"
+            for path in measured
+            for entry in skip
+            if guard.check_scope([path], guard.CheckPaths(skip=(entry,), scopes=())).label == "none"
+        ]
+        self.assertFalse(
+            skipped,
+            "the size gate measures these, but the commit check skips them:\n" + "\n".join(skipped),
+        )
+
+    @unittest.skipUnless(
+        (ROOT / "scripts" / "guard.py").exists(), "the guard isn't delivered yet"
+    )
+    def test_the_guard_scopes_a_planning_commit_skips_a_claude_one_and_fully_checks_src(
         self,
     ) -> None:
-        sys.path.insert(0, str(ROOT / "scripts"))
         import guard
 
         parsed = guard.check_paths(CHECK_PATHS.read_text())
-        only_openspec = guard.check_scope(["openspec/changes/x/tasks.md"], parsed)
-        self.assertFalse(only_openspec.full)
-        self.assertEqual(only_openspec.names, ())
+        for paths in (
+            ["openspec/changes/x/tasks.md"],
+            ["openspec/specs/quality-check/spec.md", "docs/superpowers/plans/p.md", "CLAUDE.md"],
+            ["CLAUDE.md", ".claude/skills/x/SKILL.md"],
+        ):
+            with self.subTest(paths=paths):
+                scope = guard.check_scope(paths, parsed)
+                self.assertFalse(scope.full)
+                self.assertEqual(scope.args, ("--scope", "planning"))
+        only_claude = guard.check_scope([".claude/skills/x/SKILL.md"], parsed)
+        self.assertFalse(only_claude.full)
+        self.assertEqual(only_claude.names, ())
         mixed = guard.check_scope(["openspec/changes/x/tasks.md", "src/pages/index.astro"], parsed)
         self.assertTrue(mixed.full)
 
