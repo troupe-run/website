@@ -10,7 +10,7 @@
 
 ## 2. Check
 
-- [ ] 2.1 Run `uv run scripts/check.py`. Verify: every gate passes.
+- [x] 2.1 Run `uv run scripts/check.py`. Verify: every gate passes.
 
 ## Workflow follow-up
 
