@@ -9,10 +9,11 @@ version = 1
 [skip]
 paths = [".claude/**"]
 
-# A scope, not [skip]: no gate source reads OpenSpec's changes and specs, the original design (Starlight's docs are
-# src/content/docs/, not docs/) or CLAUDE.md, but the size gate measures them, so a commit of them alone could push one
-# past its limit unseen (#214). `scripts/check.py --scope planning` runs the complexity and size gates and nothing
-# else (planning-scope design D1, D3). Nothing enforces that no gate reads them as troupe's guard_pytest does, so
+# A scope, not [skip]: the size gate measures OpenSpec's changes and specs, the original design (Starlight's docs are
+# src/content/docs/, not docs/) and CLAUDE.md, so a commit of them alone could push one past its limit unseen (#214),
+# and the OpenSpec gate validates OpenSpec's at the guard's pin (check-pinned-openspec design D7). No other gate reads
+# them. `scripts/check.py --scope planning` runs the complexity, size and OpenSpec gates and nothing else
+# (planning-scope design D1, D3). Nothing enforces that no gate reads them as troupe's guard_pytest does, so
 # scripts/tests/test_check.py fails if a gate's source names one (design D5). The brand guide isn't here:
 # tests/unit/vocabulary.test.ts reads it (spec: vocabulary). Nor is README.md: tests/unit/node-version-copies.test.ts
 # holds its Node version to .nvmrc (spec: build-and-deploy). No `tests` key: the guard's tag check has no adapter for

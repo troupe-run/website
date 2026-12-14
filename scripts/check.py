@@ -26,7 +26,14 @@ leaves the git hooks alone (spec: quality-check; delivery-entry design D1).
 
 With --scope, it runs only the gates SCOPES names for those scopes: the guard passes it for a
 commit whose paths scripts/check-paths.toml puts in a scope, and only there (planning-scope design
-D3). `--scope planning` measures the complexity and size of the work and runs no test, build or lint.
+D3). `--scope planning` measures the complexity and size of the work, validates OpenSpec, and runs no
+test, build or lint.
+
+Every local run, full or `--scope planning`, validates every OpenSpec spec and active change
+strictly with exactly the OpenSpec version the delivered .github/workflows/guard.yml pins, read on
+each run (scripts/openspec_pinned.py; spec: openspec-gate). It needs an `openspec` at the pin on
+PATH, or npx, which fetches the pin once into npm's cache. On GitHub Actions it says the guard job
+does that and runs nothing; --delivery doesn't run it (check-pinned-openspec design D6, D7).
 
 uv runs it on Python 3.14 or later (owner, 2026-12-02; design D3).
 """
@@ -61,6 +68,7 @@ LEG = "QUALITY_GATES_LEG"
 (quality-gates design D4)."""
 
 QUALITY_GATES = str(ROOT / "scripts" / "quality_gates.py")
+OPENSPEC_PINNED = str(ROOT / "scripts" / "openspec_pinned.py")
 
 
 def on_leg(env: Mapping[str, str]) -> bool:
@@ -91,10 +99,12 @@ def delivery_gates() -> list[tuple[str, list[str]]]:
 
 
 SCOPES: dict[str, tuple[str, ...]] = {
-    # openspec/**, docs/superpowers/** and CLAUDE.md: no gate source reads them, and the size gate
-    # measures them (#214). Complexity measures only code, but it's the other gate that measures the
-    # work, and it costs a second (planning-scope design D3).
-    "planning": ("complexity", "size"),
+    # openspec/**, docs/superpowers/** and CLAUDE.md: the size gate measures them (#214), and the
+    # OpenSpec gate validates OpenSpec's at the guard's pin, so a commit of them alone fails here
+    # rather than on CI's guard (check-pinned-openspec design D7); no other gate reads them.
+    # Complexity measures only code, but it's the other gate that measures the work, and it costs a
+    # second (planning-scope design D3).
+    "planning": ("complexity", "size", "openspec strict"),
 }
 """Each scope scripts/check-paths.toml declares, and the labels of the gates it runs, in the full
 check's order. scripts/tests/test_check.py fails when the two disagree."""
@@ -126,6 +136,9 @@ def gates(
         # The size of each file the work adds or changes; like complexity, it needs only git, so it runs before
         # anything is installed (spec: quality-check; troupe-run/website#149).
         ("size", [sys.executable, QUALITY_GATES, "size", *on_base]),
+        # OpenSpec's strict validation at the version the guard pins; it needs only npx, or the pin on
+        # PATH, so it fails early, before anything is installed (spec: openspec-gate).
+        ("openspec strict", [sys.executable, OPENSPEC_PINNED]),
         ("npm ci", [npm, "ci"]),
         # ESLint and Prettier need only what npm ci installed, so they fail fast, before Chromium's
         # download (spec: quality-check; lint-gates design D1).

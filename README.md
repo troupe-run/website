@@ -33,12 +33,20 @@ Brand: `docs/brand-guide.md`.
   release list on `/status/`. A release's wording is changed there, not here.
   - To preview a milestone edit, or to work offline, set `TROUPE_MILESTONES` to your infrastructure checkout:
     `TROUPE_MILESTONES=../infrastructure npm run dev`. Its working tree is read, uncommitted edits included.
-- `uv run scripts/check.py` runs every check CI runs, in the same order: the complexity gate, the size gate,
-  `npm ci`, ESLint, Prettier's format check, Playwright's browser, `astro check`, `tsc --noEmit`, the unit tests, the
+- `uv run scripts/check.py` runs every check CI runs, in the same order: the complexity gate, the size gate, the
+  OpenSpec gate, `npm ci`, ESLint, Prettier's format check, Playwright's browser, `astro check`, `tsc --noEmit`, the unit tests, the
   build, the fixture build, the rebuild test, the brand-asset check, the internal link check of both builds (with the check of every reference in `/protocol/`'s
   schemas) and the end-to-end tests. It stops at the first failure and says which one. `npm ci` reinstalls
   `node_modules`, so a dev server that's running at the time may need a restart. uv runs it on Python 3.14 or later,
   and installs one if the machine has none.
+- The OpenSpec gate validates every OpenSpec spec and active change strictly, as CI's guard does, with exactly the
+  OpenSpec version `.github/workflows/guard.yml` pins (`OPENSPEC_VERSION`), read on every run. It uses an `openspec` on
+  your PATH if that reports the pin, and otherwise `npx @fission-ai/openspec@<pin>`, which downloads the pin once into
+  npm's cache (about 17 MB, shared by every checkout) and then runs from it, offline too. A commit of OpenSpec files
+  alone runs it as well, with the complexity and size gates. It fails, rather than skipping, when it can't run the
+  pin: the message names the pin and the fix (install Node, or `npm install --global @fission-ai/openspec@<pin>`;
+  offline with nothing cached, run the check once online). On CI it doesn't run: the guard job does the same
+  validation.
 - `uv run scripts/check.py --delivery` runs the checks for a delivery. Before troupe-run/infrastructure applies a
   change to the files it delivers here, it writes them over a checkout of `main`, uncommitted, and runs this command
   from the root ([infrastructure#460](https://github.com/troupe-run/infrastructure/issues/460)). It runs every test

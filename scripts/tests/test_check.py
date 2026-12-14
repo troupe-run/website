@@ -24,6 +24,7 @@ LABELS = [
     "check.py tests",
     "complexity",
     "size",
+    "openspec strict",
     "npm ci",
     "eslint",
     "prettier",
@@ -214,7 +215,9 @@ class Arguments(unittest.TestCase):
         # matched exactly.
         self.assertRegex(err.getvalue(), r"invalid choice: '?docs'? \(choose from '?planning'?\)")
 
-    def test_the_planning_scope_runs_complexity_and_size_with_the_base_and_nothing_else(self) -> None:
+    def test_the_planning_scope_runs_complexity_and_size_with_the_base_then_openspec_and_nothing_else(
+        self,
+    ) -> None:
         with tempfile.TemporaryDirectory() as bin_dir:
             env = {"PATH": fake_tools(Path(bin_dir))}
             full = check.gates
@@ -225,15 +228,27 @@ class Arguments(unittest.TestCase):
             ):
                 self.assertEqual(check.main(["--scope", "planning", "--base", "abc123"]), 0)
         steps = run_gates.call_args.args[0]
-        self.assertEqual([label for label, _ in steps], ["complexity", "size"])
-        for _, command in steps:
+        self.assertEqual([label for label, _ in steps], ["complexity", "size", "openspec strict"])
+        for _, command in steps[:2]:
             self.assertEqual(command[-2:], ["--base", "abc123"])
+        # The OpenSpec gate judges every spec and active change, not the work since a base
+        # (check-pinned-openspec design D2).
+        self.assertEqual(steps[2][1], [sys.executable, check.OPENSPEC_PINNED])
+
+    def test_the_openspec_gate_runs_the_pinned_validation_script_of_this_checkout(self) -> None:
+        with tempfile.TemporaryDirectory() as bin_dir:
+            steps = dict(check.gates(env={"PATH": fake_tools(Path(bin_dir))}, base="abc123"))
+        self.assertEqual(
+            steps["openspec strict"],
+            [sys.executable, str(ROOT / "scripts" / "openspec_pinned.py")],
+        )
+        self.assertTrue((ROOT / "scripts" / "openspec_pinned.py").is_file())
 
     def test_a_scope_given_twice_runs_its_gates_once(self) -> None:
         steps = [(label, python("pass")) for label in LABELS]
         self.assertEqual(
             [label for label, _ in check.scoped(steps, ["planning", "planning"])],
-            ["complexity", "size"],
+            ["complexity", "size", "openspec strict"],
         )
 
     def test_every_gate_a_scope_names_is_a_gate_of_the_full_check(self) -> None:
