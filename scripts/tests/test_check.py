@@ -485,8 +485,9 @@ class CheckPaths(unittest.TestCase):
 
     def test_no_gate_source_names_a_skipped_or_planning_file(self) -> None:
         # The guard skips the check for a commit that stages only skipped paths, and runs only the
-        # complexity and size gates for one of planning paths, so a gate that read one could break
-        # unchecked until CI (design D5; planning-scope design D3). Directory entries are also matched by their
+        # complexity, size and OpenSpec gates for one of planning paths, so any other gate that read
+        # one could break unchecked until CI (design D5; planning-scope design D3;
+        # check-pinned-openspec design D7). Directory entries are also matched by their
         # prefix (`openspec/`); docs/ only by its files, since the site's routes say /docs/. URLs
         # are left out: a link to another repository's CONTRIBUTING.md isn't this one's file. Only
         # what git would commit is a source: the docs a build fetches from troupe are ignored, and
