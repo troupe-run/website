@@ -8,10 +8,11 @@ so the two can't diverge. The guard runs it before each commit and quotes its fa
 ## Requirements
 
 ### Requirement: The check runs CI's gates in CI's order
-`uv run scripts/check.py` SHALL run, in this order: its own tests, the complexity gate, the size gate, install
-dependencies from the lockfile, ESLint, Prettier's format check, install Playwright's Chromium, `astro check`,
-`tsc --noEmit`, the unit tests, the dependency audit (on CI's audit leg only), the build, the fixture build, the rebuild
-test, the brand-asset verification, the internal link check of both builds, and the end-to-end tests of both builds.
+`uv run scripts/check.py` SHALL run, in this order: its own tests, the complexity gate, the size gate, the OpenSpec
+gate (spec: openspec-gate), install dependencies from the lockfile, ESLint, Prettier's format check, install
+Playwright's Chromium, `astro check`, `tsc --noEmit`, the unit tests, the dependency audit (on CI's audit leg only),
+the build, the fixture build, the rebuild test, the brand-asset verification, the internal link check of both builds,
+and the end-to-end tests of both builds.
 
 #### Scenario: Every gate passes
 - **WHEN** a contributor runs `uv run scripts/check.py` on a working tree where every gate passes
@@ -448,18 +449,23 @@ the workflow and line, when one doesn't. Delivered workflows SHALL NOT be checke
 - **THEN** website's check doesn't judge it
 
 ### Requirement: A scope runs its own gates
-`scripts/check.py --scope planning` SHALL run the complexity and size gates and nothing else. `scripts/check.py` SHALL
-refuse a scope it doesn't know before any gate runs, naming the scope and the ones it knows, and the scopes it knows
-SHALL be the scopes `scripts/check-paths.toml` declares.
+`scripts/check.py --scope planning` SHALL run the complexity, size and OpenSpec gates and nothing else.
+`scripts/check.py` SHALL refuse a scope it doesn't know before any gate runs, naming the scope and the ones it knows,
+and the scopes it knows SHALL be the scopes `scripts/check-paths.toml` declares.
 
 #### Scenario: A planning-only commit
 - **WHEN** the guard runs `scripts/check.py --scope planning` for a commit of OpenSpec files
-- **THEN** the complexity and size gates run, and no test, build or lint does
+- **THEN** the complexity, size and OpenSpec gates run, and no test, build or lint does
 
 #### Scenario: An archive commit grows a main spec past its ceiling
 - **WHEN** a commit stages only files under `openspec/`, among them a main spec grown above the size limit
 - **THEN** the guard runs `scripts/check.py --scope planning`, its size gate fails naming the spec, and the commit is
   refused
+
+#### Scenario: A planning-only commit OpenSpec's strict validation refuses
+- **WHEN** a commit stages only files under `openspec/`, among them a requirement the pinned OpenSpec rejects
+- **THEN** the guard runs `scripts/check.py --scope planning`, its OpenSpec gate fails naming the requirement, and the
+  commit is refused
 
 #### Scenario: An unknown scope
 - **WHEN** `scripts/check.py --scope docs` runs
