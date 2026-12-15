@@ -65,6 +65,27 @@ describe('ordered', () => {
     expect(stagecraft(named)).toEqual(named);
   });
 
+  it('lists the sources page straight after the every-cue page, and leaves it out of a version without it', () => {
+    const stagecraft = (paths: string[]) =>
+      ordered(v('archived', 'v0.6', paths).pages)
+        .find((s) => s.section.dir === 'stagecraft')!
+        .pages.map((p) => p.path);
+    const named = [
+      'stagecraft/build-a-flow.md',
+      'stagecraft/walk-through-every-cue.md',
+      'stagecraft/bring-your-own-agent.md',
+      'stagecraft/runtimes.md',
+    ];
+    expect(stagecraft([...named, 'stagecraft/sources.md'])).toEqual([
+      'stagecraft/build-a-flow.md',
+      'stagecraft/walk-through-every-cue.md',
+      'stagecraft/sources.md',
+      'stagecraft/bring-your-own-agent.md',
+      'stagecraft/runtimes.md',
+    ]);
+    expect(stagecraft(named)).toEqual(named);
+  });
+
   it('leaves out a named page the version lacks', () => {
     const programme = ordered(archived.pages).find((s) => s.section.dir === 'programme')!;
     expect(programme.pages.map((p) => p.path)).toEqual(['programme/what-is-troupe.md']);

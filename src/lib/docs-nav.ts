@@ -44,6 +44,7 @@ export const NAV: Section[] = [
       'route-decisions',
       'build-a-flow',
       'walk-through-every-cue',
+      'sources',
       'bring-your-own-agent',
       'runtimes',
       'hand-edit-config',

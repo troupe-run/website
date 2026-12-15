@@ -229,6 +229,8 @@ product nouns: body copy uses them as plainly as any other word. The rule above 
 | flow | In use, 2026-12-01: from 0.5.0 |
 | step | In use, 2026-12-01: from 0.5.0 |
 | tool | In use, 2026-12-07: from 0.6.0 |
+| output | In use, 2026-12-16: from 0.6.0 |
+| step tools | In use, 2026-12-16: from 0.6.0 |
 | rehearsal | Reserved, 2026-10-19: ahead of the feature that builds it |
 | audition | In use, 2026-11-01: troupe init --audition, from 0.2.0, writes a working example actor. Not a rehearsal, which is a dry run (--rehearse) |
 | stage | In use, 2026-10-19 |
@@ -241,6 +243,7 @@ product nouns: body copy uses them as plainly as any other word. The rule above 
 | question | In use, 2026-12-07: from 0.6.0 |
 | lineage | In use |
 | guest | Decided "for now" |
+| source | In use, 2026-12-16: from 0.6.0 |
 | the house | Agreed, 2026-10-19 |
 | repertoire | Rejected: long and easy to get wrong |
 | rep | Rejected: long and easy to get wrong |
@@ -276,7 +279,7 @@ check.
   - claim a feature that hasn't shipped;
   - use exclamation marks.
 - **Examples:**
-  - Yes: "Decisions go to whoever owns them, with the research done."
+  - Yes: "Decisions go to whoever owns them, with a brief and a recommendation."
   - No: "Supercharge your AI workflow with intelligent human-in-the-loop orchestration!"
   - Yes, the wry thread: "A season, not a single show."
 - **Before 1.0, claims are principles and intent only.** No benchmarks, no customer claims, no licence or

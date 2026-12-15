@@ -183,3 +183,48 @@ describe('site copy says "theatre" for a theatre', () => {
     expect(stale.map((u) => `${u.file}: "${u.text}"`)).toEqual([]);
   });
 });
+
+// troupe defines no research steps: an agent's instructions can tell it to research before it asks, and its question
+// brings a brief and a recommendation (owner, 2026-12-05, troupe-run/troupe#126; spec: vocabulary, "The site's own
+// words don't make research troupe's step"). The first four are troupe's own docs check's patterns
+// (troupe-run/troupe#746), copied so both repositories refuse the same claims; the last two are the site's old
+// wording. This catches these phrases, not every way of saying it: "do the research first", which an agent's
+// instructions can ask for, and the brand guide's "no research done", a problem the copy names, both pass.
+const RESEARCH_STEPS = [
+  /research steps (?:your|the|a|each) theatre defines/i,
+  /\bruns (?:the |its |your )?research steps\b/i,
+  /(?:troupe|theatre)['\u2019]s research steps/i,
+  /\bdefines? (?:the |its |your )?research steps\b/i,
+  /with the research done/i,
+  /\bresearches the standard\b/i,
+];
+const researchStep = (l: string) => RESEARCH_STEPS.map((r) => l.match(r)?.[0]).find(Boolean);
+
+describe("the site's own words don't make research troupe's step", () => {
+  const scanned = [...SCANNED, BRAND_GUIDE].flatMap((d) => (statSync(d).isDirectory() ? files(d) : [d]));
+
+  it("the landing copy, the site's own pages and the brand guide use none of the research-step phrases", () => {
+    const found = scanned.flatMap((f) =>
+      readFileSync(f, 'utf8')
+        .split('\n')
+        .map((l, i) => ({ f, line: i + 1, hit: researchStep(l) }))
+        .filter(({ hit }) => hit)
+        .map(({ f, line, hit }) => `${f}:${line}: ${hit}`),
+    );
+    expect(
+      found,
+      'troupe defines no research steps. Say what a question brings: a brief and a recommendation, and that an ' +
+        "agent's instructions can tell it to research first.",
+    ).toEqual([]);
+  });
+
+  it('the phrases catch the wording they replace, and pass "do the research first" and "no research done"', () => {
+    expect(researchStep('Each decision goes to whoever owns it, with the research done, so')).toBeTruthy();
+    expect(researchStep('it checks the issues, reads the docs and researches the standard')).toBeTruthy();
+    expect(researchStep('it runs the research steps your theatre defines')).toBeTruthy();
+    expect(researchStep('Your theatre defines research steps for each role.')).toBeTruthy();
+    expect(researchStep('Its instructions can tell it to do the research first: check the issues')).toBeUndefined();
+    expect(researchStep('troupe defines no research steps.')).toBeUndefined();
+    expect(researchStep('one person answering everything, no research done,')).toBeUndefined();
+  });
+});
