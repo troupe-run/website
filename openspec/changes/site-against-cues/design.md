@@ -24,19 +24,23 @@ shorter words.
 
 ## Decisions
 
-### D1. Fix the body, keep the principle's title
+### D1. Fix the body, keep the principle's title, match troupe's wording
 
 "Escalation that does its homework" stays: an agent's question in 0.6.0 must carry a recommendation, and troupe's
 escalation page says an agent that can't recommend anything "hasn't done the research to ask". What's wrong is the
-body's claim that the agent runs research before asking as troupe's step. The new body:
+body's claim that the agent researches before asking as troupe's step. troupe-run/troupe#746 rewords the same
+principle on troupe's principles page; the coordinator shared its staged wording. The landing body is a short form of
+it, as the old one was of the old docs paragraph, keeping #746's phrases:
 
-> When an agent asks, it brings a brief and a recommendation, not a bare question. Its instructions can have it check
-> the issues, read the docs and research the standard first.
+> When an agent reaches a decision that isn't its own, it asks the role that owns it and brings a decision brief, with
+> its recommendation. Its instructions can tell it to do the research first.
+
+#746's full paragraph also lists what the brief holds and what the research is (the issues, the docs, the relevant
+standard). Built at 1280px it made the card twice the height of its neighbours, so the landing leaves those to the
+docs.
 
 Alternative: retitle it ("Questions that come with a brief"). Rejected: it rewrites vision copy the owner kept, for
-a claim the body alone made.
-
-When #746 merges, the body is compared with troupe's reworded principles page and brought in line if they disagree.
+a claim the body alone made. The re-check after #746 merges compares the body with troupe's page as merged.
 
 ### D2. "with a brief and a recommendation"
 
@@ -44,12 +48,18 @@ The How step and the brand guide's §7 example both said "with the research done
 what troupe's glossary says a question carries, and what an agent's question must include. It is checkable, which §7
 asks of every claim.
 
-### D3. The check matches phrases, and says so
+### D3. The check matches phrases, troupe's and the site's, and says so
 
-The check reads `src/content/copy/*.md`, the site's own pages and the brand guide line by line and fails on "with the
-research done", "research first", "research steps" and "researches the standard". It is named for the phrases it
-rejects, not for "copy describes escalation correctly", which a phrase list can't prove. §7's "no research done", a
-problem the copy names, is allowed.
+The check reads `src/content/copy/*.md`, the site's own pages and the brand guide line by line. It fails on troupe's
+own docs check's four patterns from #746 (research steps a theatre or troupe defines or runs), copied so both
+repositories refuse the same claims, and on the site's old "with the research done" and "researches the standard". It
+is named for the phrases, not for "copy describes escalation correctly", which a phrase list can't prove. "Do the
+research first", which an agent's instructions can ask for (#746's own wording), and §7's "no research done", a
+problem the copy names, pass. A bare "research first" pattern was tried and dropped: it caught #746's wording.
+
+The landing copy is one line per field, so a phrase can't wrap there. The brand guide wraps, and a phrase split across
+two of its lines would pass; troupe's check joins pairs of lines for its pages, and this one doesn't, as the guide is
+reviewed by hand.
 
 ### D4. New glossary terms get "In use, 2026-12-16: from 0.6.0"
 

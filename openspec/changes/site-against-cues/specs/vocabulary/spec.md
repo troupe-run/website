@@ -48,9 +48,14 @@ or that a theatre defines research steps: troupe defines none (owner, 2026-12-05
 that an agent's question brings a brief and a recommendation, and that its instructions can tell it to research first.
 
 #### Scenario: Copy brings back a research step
-- **WHEN** the landing copy, a site page or the brand guide says "with the research done", "research first", "research
-  steps", or that an agent "researches the standard" before it asks
+- **WHEN** the landing copy, a site page or the brand guide says research steps a theatre or troupe defines or runs (the
+  phrases troupe's own docs check refuses), "with the research done", or that an agent "researches the standard"
 - **THEN** the check fails, naming the file, the line and the words
+
+#### Scenario: Copy says the agent's instructions can ask for research
+- **WHEN** the copy says an agent's instructions can tell it to "do the research first", or names "no research done" as
+  a problem
+- **THEN** the check passes
 
 #### Scenario: Copy says what a question brings
 - **WHEN** the landing copy says a decision goes to whoever owns it "with a brief and a recommendation"
