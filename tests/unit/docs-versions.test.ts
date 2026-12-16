@@ -86,6 +86,28 @@ describe('ordered', () => {
     expect(stagecraft(named)).toEqual(named);
   });
 
+  it('keeps the glossary last in the Prompt book, with the value types after the config schema and the codes after the events', () => {
+    const promptBook = (paths: string[]) =>
+      ordered(v('archived', 'v0.6', paths).pages)
+        .find((s) => s.section.dir === 'prompt-book')!
+        .pages.map((p) => p.path);
+    const older = ['cli', 'config-schema', 'events', 'guest-manifest', 'glossary'].map((s) => `prompt-book/${s}.md`);
+    const added = ['value-types', 'error-codes', 'notice-codes'].map((s) => `prompt-book/${s}.md`);
+    expect(promptBook([...added, ...older])).toEqual(
+      [
+        'cli',
+        'config-schema',
+        'value-types',
+        'events',
+        'error-codes',
+        'notice-codes',
+        'guest-manifest',
+        'glossary',
+      ].map((s) => `prompt-book/${s}.md`),
+    );
+    expect(promptBook(older)).toEqual(older);
+  });
+
   it('leaves out a named page the version lacks', () => {
     const programme = ordered(archived.pages).find((s) => s.section.dir === 'programme')!;
     expect(programme.pages.map((p) => p.path)).toEqual(['programme/what-is-troupe.md']);

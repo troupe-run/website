@@ -27,6 +27,10 @@
 ## 5. Finish
 
 - [x] 5.1 `uv run scripts/check.py` passes.
-- [ ] 5.2 Re-check after troupe-run/troupe#746, #747 and #748 merge: move the pin to troupe's `main`, compare the
+- [x] 5.2 Re-check after troupe-run/troupe#746, #747 and #748 merge: move the pin to troupe's `main`, compare the
       Principles body with troupe's `docs/programme/principles.md`, decide whether #747's new Prompt book pages need
       naming in the sidebar, and update the pull request's list of what was checked.
+- [x] 5.3 A test in `tests/unit/docs-versions.test.ts` that Prompt book lists `value-types` after `config-schema`,
+      `error-codes` and `notice-codes` after `events`, and the glossary last, and lists a version without them as
+      before; it fails first. `src/lib/docs-nav.ts` names them (design D6); the test passes.
+- [x] 5.4 `uv run scripts/check.py` passes again.

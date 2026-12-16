@@ -52,7 +52,20 @@ export const NAV: Section[] = [
       'read-the-lineage',
     ],
   },
-  { dir: 'prompt-book', label: 'Prompt book', pages: ['cli', 'config-schema', 'events', 'guest-manifest', 'glossary'] },
+  {
+    dir: 'prompt-book',
+    label: 'Prompt book',
+    pages: [
+      'cli',
+      'config-schema',
+      'value-types',
+      'events',
+      'error-codes',
+      'notice-codes',
+      'guest-manifest',
+      'glossary',
+    ],
+  },
   {
     dir: 'backstage',
     label: 'Backstage',
