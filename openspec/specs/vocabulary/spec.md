@@ -29,8 +29,9 @@ repository's check SHALL read the glossary at the troupe commit `troupe-glossary
 #### Scenario: The terms decided on 2026-10-19 are defined
 - **WHEN** the pinned glossary is read
 - **THEN** it has rows for stage (where an actor runs: on the host, in a container, elsewhere), rehearsal (the dry-run
-  counterpart of a performance), system (troupe acting by itself, written as a plain term) and cue (an open request
-  addressed to a role, marked provisional)
+  counterpart of a performance), system (troupe acting by itself, written as a plain term) and cue (marked
+  provisional; from 0.6.0 it means what lets a waiting performance carry on, and a question is a cue addressed to a
+  role, owner 2026-12-05)
 
 #### Scenario: troupe adds a term
 - **WHEN** a push to troupe's `main` adds a glossary row that the brand guide's §6 doesn't list
@@ -189,3 +190,22 @@ has no status for" issue while they differ, put it on the troupe roadmap board, 
 #### Scenario: The check can't run
 - **WHEN** the check can't fetch troupe or can't read or update the issue
 - **THEN** the run fails and says why, and an open issue is left as it was
+
+### Requirement: The site's own words don't make research troupe's step
+The landing copy, the site's own pages and the brand guide SHALL NOT say that troupe researches before an agent asks,
+or that a theatre defines research steps: troupe defines none (owner, 2026-12-05, troupe-run/troupe#126). They MAY say
+that an agent's question brings a brief and a recommendation, and that its instructions can tell it to research first.
+
+#### Scenario: Copy brings back a research step
+- **WHEN** the landing copy, a site page or the brand guide says research steps a theatre or troupe defines or runs (the
+  phrases troupe's own docs check refuses), "with the research done", or that an agent "researches the standard"
+- **THEN** the check fails, naming the file, the line and the words
+
+#### Scenario: Copy says the agent's instructions can ask for research
+- **WHEN** the copy says an agent's instructions can tell it to "do the research first", or names "no research done" as
+  a problem
+- **THEN** the check passes
+
+#### Scenario: Copy says what a question brings
+- **WHEN** the landing copy says a decision goes to whoever owns it "with a brief and a recommendation"
+- **THEN** the check passes
