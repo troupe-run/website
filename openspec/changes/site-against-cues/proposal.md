@@ -27,6 +27,7 @@ The landing page's vision copy stays (owner, 2026-12-05). This change touches on
   bring back that wording.
 - **Docs sidebar** (`src/lib/docs-nav.ts`): Stagecraft names `sources`, troupe's page for 0.6.0's `wait-for`
   sources, straight after `walk-through-every-cue`, instead of leaving it at the end of the section by title.
+  Prompt book names troupe-run/troupe#747's Value types, Error codes and Notice codes, so the glossary stays last.
 
 Everything else on the site's own pages was checked and is unchanged; the pull request lists it. The re-check against
 the 0.6.0 release candidate, after troupe-run/troupe#746, #747 and #748 merge, may move the pin again and adjust the

@@ -72,10 +72,17 @@ reviewed by hand.
 `wait-for`. Listing it straight after keeps the 0.6.0 pages together instead of at the end of Stagecraft by title. A
 version without the page leaves it out, as `ordered` already does.
 
+### D6. Prompt book names #747's pages, and the glossary stays last
+
+troupe-run/troupe#747 adds Value types, Error codes and Notice codes to Prompt book. Left unnamed, they'd follow the
+glossary, sorted by title. Value types describes the declarations the config schema uses, so it follows Config schema;
+the two code lists are what commands and events report, so they follow Events. The glossary stays last, where a
+reader looks for it.
+
 ## Risks / Trade-offs
 
 - [#746 rewords the glossary's escalation, question and tool rows] → statuses only live here, so the rows' new
   meanings need no change on the site; the re-check moves the pin to #746's merge and runs the vocabulary check.
-- [#747 adds pages to Prompt book] → unnamed pages are listed after the named ones, so nothing breaks; the re-check
-  decides whether to name them.
+- [#747 adds pages to Prompt book] → unnamed pages would follow the glossary by title; the re-check names them
+  (D6).
 - [The copy is the owner's to review] → the pull request shows the old and new text side by side.
