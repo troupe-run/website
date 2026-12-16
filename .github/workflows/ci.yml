@@ -58,7 +58,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.sha }}
         run: |
-          uv run --no-config --no-project --python 3.14 scripts/queue_passed.py --repository "$GITHUB_REPOSITORY" --sha "$SHA" >> "$GITHUB_OUTPUT"
+          uv run --no-config --no-project --python 3.15 scripts/queue_passed.py --repository "$GITHUB_REPOSITORY" --sha "$SHA" >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
   # The required check is this job's name, `test`. Every gate is in scripts/check.py, which
   # contributors and the guard's commit hook run too, so CI and local checks can't diverge.

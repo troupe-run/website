@@ -93,7 +93,7 @@ describe("ci.yml's changes job", () => {
     expect(main.env).toMatchObject({ GH_TOKEN: '${{ github.token }}', SHA: '${{ github.sha }}' });
     // On the supported Python, never the runner's python3 (spec: quality-check; delivery-entry design D4).
     expect(main.run).toContain(
-      'uv run --no-config --no-project --python 3.14 scripts/queue_passed.py --repository "$GITHUB_REPOSITORY" ' +
+      'uv run --no-config --no-project --python 3.15 scripts/queue_passed.py --repository "$GITHUB_REPOSITORY" ' +
         '--sha "$SHA" >> "$GITHUB_OUTPUT"',
     );
     for (const action of ['actions/checkout@', 'astral-sh/setup-uv@']) {

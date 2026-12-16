@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ".github/guard-delivery.json"
-PINNED = "uv run --no-config --no-project --python 3.14"
+PINNED = "uv run --no-config --no-project --python 3.15"
 
 BARE_PYTHON = re.compile(r"(?<![\w./-])python3?(?![\w.-])")
 SCRIPT = re.compile(r"\bscripts/([\w-]+)\.py\b")
@@ -120,6 +120,12 @@ class Problems(unittest.TestCase):
     def test_another_script_through_uv_without_the_pin_is_named(self) -> None:
         found = problems("x.yml", workflow("      - run: uv run scripts/queue_passed.py"))
         self.assertTrue(found[0].startswith("x.yml:6: runs a script without"), found)
+
+    def test_a_script_pinned_to_the_old_python_is_named(self) -> None:
+        old = "uv run --no-config --no-project --python 3.14"
+        found = problems("dependency-report.yml", workflow(f"      - run: {old} scripts/quality_gates.py report"))
+        self.assertEqual(len(found), 1, found)
+        self.assertTrue(found[0].startswith("dependency-report.yml:6: runs a script without"), found)
 
     def test_a_comment_is_ignored(self) -> None:
         self.assertEqual(problems("x.yml", workflow("      # python3 scripts/queue_passed.py")), [])

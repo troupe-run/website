@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.14"
+# requires-python = ">=3.15"
 # dependencies = ["lizard==1.26.1"]
 # ///
 """Run every quality gate, in order, stopping at the first failure.
@@ -35,7 +35,8 @@ each run (scripts/openspec_pinned.py; spec: openspec-gate). It needs an `openspe
 PATH, or npx, which fetches the pin once into npm's cache. On GitHub Actions it says the guard job
 does that and runs nothing; --delivery doesn't run it (check-pinned-openspec design D6, D7).
 
-uv runs it on Python 3.14 or later (owner, 2026-12-02; design D3).
+uv runs it on Python 3.15 or later, the supported Python (owner, 2026-12-16; tool-versions.md in
+troupe-run/infrastructure, "Supported Python").
 """
 
 import argparse

@@ -32,7 +32,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          uv run --no-config --no-project --python 3.14 scripts/quality_gates.py report
+          uv run --no-config --no-project --python 3.15 scripts/quality_gates.py report
           --repository "$GITHUB_REPOSITORY" --github-output "$GITHUB_OUTPUT"
   board:
     needs: audit

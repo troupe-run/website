@@ -37,7 +37,7 @@ Brand: `docs/brand-guide.md`.
   OpenSpec gate, `npm ci`, ESLint, Prettier's format check, Playwright's browser, `astro check`, `tsc --noEmit`, the unit tests, the
   build, the fixture build, the rebuild test, the brand-asset check, the internal link check of both builds (with the check of every reference in `/protocol/`'s
   schemas) and the end-to-end tests. It stops at the first failure and says which one. `npm ci` reinstalls
-  `node_modules`, so a dev server that's running at the time may need a restart. uv runs it on Python 3.14 or later,
+  `node_modules`, so a dev server that's running at the time may need a restart. uv runs it on Python 3.15 or later,
   and installs one if the machine has none.
 - The OpenSpec gate validates every OpenSpec spec and active change strictly, as CI's guard does, with exactly the
   OpenSpec version `.github/workflows/guard.yml` pins (`OPENSPEC_VERSION`), read on every run. It uses an `openspec` on
