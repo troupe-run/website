@@ -1,7 +1,7 @@
 """Answer, for a push to main, whether the merge queue already passed this exact commit.
 
 Usage (in .github/workflows/ci.yml's `changes` job, on a push to main):
-    uv run --no-config --no-project --python 3.14 scripts/queue_passed.py --repository "$GITHUB_REPOSITORY" --sha "$GITHUB_SHA" \
+    uv run --no-config --no-project --python 3.15 scripts/queue_passed.py --repository "$GITHUB_REPOSITORY" --sha "$GITHUB_SHA" \
         >> "$GITHUB_OUTPUT"
 
 Prints the `changes` job's answer (spec: quality-check, "CI runs the same check";

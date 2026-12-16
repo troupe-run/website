@@ -28,7 +28,7 @@ describe('dependency-report.yml', () => {
     const report = audit.steps!.find((s) => s.id === 'report')!;
     // Never the runner's python3 (spec: quality-check; delivery-entry design D4).
     expect(report.run).toBe(
-      'uv run --no-config --no-project --python 3.14 scripts/quality_gates.py report ' +
+      'uv run --no-config --no-project --python 3.15 scripts/quality_gates.py report ' +
         '--repository "$GITHUB_REPOSITORY" --github-output "$GITHUB_OUTPUT"',
     );
     const setupUv = audit.steps!.findIndex((s) => s.uses?.startsWith('astral-sh/setup-uv@'));
