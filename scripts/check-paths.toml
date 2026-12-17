@@ -1,6 +1,8 @@
 # What a change to these paths needs from scripts/check.py. Read by scripts/guard.py before each commit, once the
 # guard is delivered from troupe-run/infrastructure. A path in no group needs the full check. This file is the
-# website's own; it isn't delivered. Changing it runs the full check. CI ignores it and always runs the full check.
+# website's own; it isn't delivered. Changing it runs the full check. CI ignores it and runs the full check, except
+# that a ready pull request's push whose only change since a head CI passed is under openspec/ runs the planning scope
+# (scripts/ci_scope.py), so openspec/** must stay in [scopes.planning]: scripts/tests/test_ci_scope.py fails otherwise.
 version = 1
 
 # No gate reads these: the coding agent's skills and commands. The size gate measures nothing tracked here either
