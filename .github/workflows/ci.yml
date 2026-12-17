@@ -2,7 +2,9 @@ name: CI
 # The check runs once for each version of the code that matters (troupe-run/infrastructure#227; spec: quality-check,
 # "CI runs the same check"; ci-once-per-commit design):
 # - a pull request that's ready for review, on every update. A draft runs no check: an agent marks it ready once
-#   Claude's review of its last push is clean, and `ready_for_review` runs it then.
+#   Claude's review of its last push is clean, and `ready_for_review` runs it then. A push whose only change since a
+#   head `test` passed is under openspec/, such as an archive amended into the last commit, runs only the planning
+#   scope (scripts/ci_scope.py; spec: quality-check, "An OpenSpec-only push runs the planning scope").
 # - the merge queue's commit: main plus the pull requests queued ahead, a tree no pull request tested. `test` runs the
 #   whole check on it, and the queue lands it only if `test` passes.
 # - a push to main, unless the merge queue already passed that exact commit (scripts/queue_passed.py). Then `test`
@@ -29,10 +31,12 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      # queue_passed.py reads CI's merge-queue runs.
+      # queue_passed.py reads CI's merge-queue runs, and ci_scope.py CI's runs on a pull request's previous head.
       actions: read
     outputs:
       test: ${{ steps.draft.outputs.test || steps.main.outputs.test || steps.ready.outputs.test }}
+      # Empty, so every gate runs, except on a ready pull request's OpenSpec-only push after a passing head.
+      check-args: ${{ steps.ready.outputs.check-args }}
     steps:
       - name: A draft runs no check until it's ready
         id: draft
@@ -40,15 +44,34 @@ jobs:
         run: |
           echo "::notice::A draft: test runs the check when the pull request is marked ready for review."
           echo 'test=false' >> "$GITHUB_OUTPUT"
+      # History, for ci_scope.py's diffs on a ready pull request, and the scripts on the supported Python, never the
+      # runner's own python3 (spec: quality-check). A draft checks out nothing.
+      - uses: actions/checkout@v7
+        if: github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
+      # check-args is `--scope planning` only when the delivered ci_paths.py says only openspec/ changed since a
+      # previous head whose `test` ran and passed, with the merge base unchanged; otherwise empty, so every gate runs.
+      # A failure answers every gate, with a warning, and never fails the job (ci-openspec-push-scope design D1-D3).
       - name: A pull request that's ready for review runs the check
         id: ready
         if: github.event_name == 'pull_request' && !github.event.pull_request.draft
-        run: echo 'test=true' >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v7
-        if: github.event_name == 'push'
-      # The script runs on the supported Python, never the runner's own python3 (spec: quality-check).
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTION: ${{ github.event.action }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          echo 'test=true' >> "$GITHUB_OUTPUT"
+          # A script that can't start (an import or usage error) writes no check-args, so every gate runs, and doesn't
+          # turn the run red (design D3).
+          if ! uv run --no-config --no-project --python 3.15 scripts/ci_scope.py --repository "$GITHUB_REPOSITORY" --workflow ci.yml --job test --action "$ACTION" --base "$BASE" --head "$HEAD" --before "$BEFORE" >> "$GITHUB_OUTPUT"; then
+            echo "::warning::ci_scope.py failed, so every gate runs."
+          fi
+          cat "$GITHUB_OUTPUT"
       # It always exits 0: a failed read answers test=true, with a warning, since a red run here would stop the deploy
       # (design D3).
       - name: Did the merge queue pass this commit?
@@ -86,13 +109,15 @@ jobs:
           EVENT: ${{ github.event_name }}
           MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}
           BEFORE: ${{ github.event.before }}
+          CHECK_ARGS: ${{ needs.changes.outputs.check-args }}
         run: |
           case "$EVENT" in
             pull_request) BASE=$(git rev-parse HEAD^1) ;;
             merge_group) BASE="$MERGE_GROUP_BASE" ;;
             *) BASE="$BEFORE" ;;
           esac
-          uv run scripts/check.py --base "$BASE"
+          # Unquoted: empty runs every gate, and `--scope planning` is two words.
+          uv run scripts/check.py --base "$BASE" $CHECK_ARGS
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

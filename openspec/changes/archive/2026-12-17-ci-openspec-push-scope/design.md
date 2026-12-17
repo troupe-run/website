@@ -40,12 +40,14 @@ else full", so the full check is the only other answer. The `planning` scope cov
 test that runs the delivered `guard.check_scope` over `check-paths.toml` (spec: "OpenSpec leaves the planning scope"),
 so the hardcoded scope name can't silently disagree with the declaration.
 
-### D3: It always exits 0, like `queue_passed.py`
+### D3: A failure never fails the job, like `queue_passed.py`
 
 A failed `changes` job turns CI's run red even when `test` passes. `ci_paths.decide()` would then never count that
 head as passed, so the next archive push would run everything anyway, and the red run would be noise. So any
 `ReadError`, or any other exception, answers `check-args=` (the full check) with a `::warning::` naming why.
-`decide()`'s own `::notice::` reason is printed too, so the run says what it chose.
+`decide()`'s own `::notice::` reason is printed too, so the run says what it chose. A failure before
+that code runs (`ci_paths.py` fails to import, or a usage error) can't be caught inside the script, so the workflow step
+runs it inside `if !`: a non-zero exit writes no `check-args`, warns, and leaves the job green.
 
 ### D4: Workflow wiring
 

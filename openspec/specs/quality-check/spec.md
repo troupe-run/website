@@ -69,11 +69,10 @@ checks instead. Any other argument or scope SHALL be a usage error before any ga
 - **THEN** it exits non-zero naming `--delivery` and `--scope`, and runs no gate
 
 ### Requirement: CI runs the same check
-CI's `test` job SHALL run `uv run scripts/check.py --base <commit>`, every gate of it, with `QUALITY_GATES_LEG=true`
-so the dependency audit runs there, for every pull request that's ready for review, every merge-queue commit, and every
-push to `main` the merge queue didn't pass. It SHALL keep the name `test` and run no gate as a separate step. It SHALL
-be skipped on a draft and on a push to `main` of a commit CI's merge-queue run passed, and CI's run SHALL still
-conclude success.
+CI's `test` job SHALL run `uv run scripts/check.py --base <commit>` with `QUALITY_GATES_LEG=true`, every gate, for
+every ready pull request, merge-queue commit and push to `main` the merge queue didn't pass, except an OpenSpec-only
+push (requirement: An OpenSpec-only push runs the planning scope). It SHALL keep the name `test` and run no gate as a
+separate step. Where it's skipped (a draft, or a commit the merge queue passed), CI's run SHALL still conclude success.
 
 #### Scenario: A pull request's CI
 - **WHEN** a pull request that's ready for review is opened or updated
@@ -86,7 +85,7 @@ conclude success.
 
 #### Scenario: A draft is marked ready
 - **WHEN** a draft pull request is marked ready for review
-- **THEN** CI runs, and its `test` job runs `scripts/check.py` on the pull request
+- **THEN** CI runs, and its `test` job runs every gate of `scripts/check.py` on the pull request
 
 #### Scenario: A merge-queue commit's CI
 - **WHEN** the merge queue creates a commit for a pull request on top of `main` and whatever is queued ahead of it
@@ -119,6 +118,44 @@ conclude success.
 - **WHEN** a change removes the `pull_request` trigger or its `ready_for_review` type, the `push` to `main` or the
   `merge_group` trigger from CI, or renames the `test` job
 - **THEN** CI's unit tests fail and name what's missing
+
+### Requirement: An OpenSpec-only push runs the planning scope
+On a push to a ready pull request whose only change since the previous head is under `openspec/`, with the merge base
+unchanged and CI's `test` job run and passed on the previous head, as `scripts/ci_paths.py` decides, `test` SHALL run
+`uv run scripts/check.py --base <commit> --scope planning`. Every other case SHALL run every gate. A read that fails
+while deciding SHALL answer every gate, with a warning, and SHALL NOT fail the run.
+
+#### Scenario: An OpenSpec-only push after a passing head
+- **WHEN** a ready pull request is pushed, every path changed since the previous head is under `openspec/`, the merge
+  base with `main` is the same, and CI's `test` job ran and passed on the previous head
+- **THEN** the `test` job runs `scripts/check.py --scope planning`, and the run names that choice and why
+
+#### Scenario: An OpenSpec-only push after a head CI didn't pass
+- **WHEN** a ready pull request is pushed, only `openspec/` changed since the previous head, and CI's `test` job on the
+  previous head failed, was skipped as on a draft, or never ran
+- **THEN** the `test` job runs every gate
+
+#### Scenario: A push that changes more than OpenSpec
+- **WHEN** a ready pull request is pushed and a path outside `openspec/` changed since the previous head, including a
+  push of `.claude/` files alone
+- **THEN** the `test` job runs every gate
+
+#### Scenario: A rebased OpenSpec-only push
+- **WHEN** a ready pull request is pushed, only `openspec/` changed since the previous head, but the merge base with
+  `main` moved
+- **THEN** the `test` job runs every gate
+
+#### Scenario: A pull request that only changes OpenSpec
+- **WHEN** a pull request that changes only files under `openspec/` is marked ready, opened or reopened
+- **THEN** the `test` job runs every gate
+
+#### Scenario: The scope can't be decided
+- **WHEN** a ready pull request is pushed and the previous head, its CI runs or the diff can't be read
+- **THEN** the run warns, naming why, the `test` job runs every gate, and the decision itself doesn't fail the run
+
+#### Scenario: OpenSpec leaves the planning scope
+- **WHEN** `scripts/check-paths.toml` no longer puts `openspec/` paths in the `planning` scope
+- **THEN** the check's tests fail, since CI runs that scope for an OpenSpec-only push
 
 ### Requirement: The check turns the git hooks on once the guard is present
 When `scripts/guard.py` exists and the working tree is a git checkout, the check SHALL turn the repository's git hooks
@@ -156,7 +193,8 @@ source, a file git would commit (not one it ignores), names a skipped or `planni
 - **THEN** the declaration says the full check is needed
 
 #### Scenario: CI ignores the declaration
-- **WHEN** a pull request changes only skipped or `planning` paths
+- **WHEN** a pull request changes only skipped or `planning` paths, and the push isn't an OpenSpec-only push after a
+  passing head
 - **THEN** CI's `test` job still runs the full check
 
 #### Scenario: A tracked gate source names a skipped path
