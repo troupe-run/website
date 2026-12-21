@@ -30,8 +30,10 @@ Both cache helpers (`scripts/troupe-docs-lib.mjs`, `scripts/roadmap-lib.mjs`) ru
 **D1. A vitest setup file adds `maintenance.auto=false` to the environment's git config for every unit-test worker.**
 `tests/unit/support/no-auto-maintenance.ts` exports a function that, given an environment, returns it with
 `GIT_CONFIG_KEY_<n>=maintenance.auto`, `GIT_CONFIG_VALUE_<n>=false` and `GIT_CONFIG_COUNT=<n+1>`, where `n` is the
-count already set (0 when unset). Importing the module applies it to `process.env`; `vitest.config.ts` lists it in
-`test.setupFiles`, so it runs in each worker before the test file. Every git a test spawns, the libraries' included,
+count already set (0 when unset). `tests/unit/support/no-auto-maintenance.setup.ts` applies it to `process.env`, and
+`vitest.config.ts` lists that file in `test.setupFiles`, so it runs in each worker before the test file. The function
+and the setup are separate files so the regression test can import the function without applying it, and fails when
+the setup isn't wired in (D3). Every git a test spawns, the libraries' included,
 inherits it. Alternatives:
 
 - `git config maintenance.auto false` in each cache, between the first open and the second. Clone starts no
@@ -51,8 +53,9 @@ integer throws, naming `GIT_CONFIG_COUNT`: git itself refuses to run with one, a
 
 **D3. Regression test through git's trace.** `tests/unit/no-auto-maintenance.test.ts`:
 
-- The helper: with no count it adds key 0; with a count of 2 it adds key 2 and keeps keys 0 and 1; it returns a new object
-  the environment it's given except through its return value... unless called on `process.env` by the module import.
+- The helper: with no count it adds key 0; with a count of 2 it adds key 2 and keeps keys 0 and 1; it returns a new
+  object and leaves the environment it's given unchanged (the setup file is what applies it to `process.env`); a
+  malformed count throws, naming the variable.
 - The docs source and the roadmap source, each opened twice on a temporary cache with `GIT_TRACE2_EVENT` pointing at
   a file (set on `process.env` for the call and restored afterwards). The trace holds the `fetch`, and no `start`
   event whose command is `maintenance`. Each git writes its trace before it returns, and with the fix there's no

@@ -71,6 +71,11 @@ CLA. `uv run scripts/check.py` passes before each commit; it's the same check CI
   commit leaves a detached `git maintenance` deleting files in `.git`. If one goes while `rmSync` is removing the
   folder, `rmSync` on Linux stops early and reports success, so the folder is left behind. That was the
   "is deleted after the build, when it passes" flake (#208). On macOS the same race throws `ENOTEMPTY` instead.
+  `git fetch` starts one too, so the unit tests also turn it off through the environment, for every git they run,
+  the sync's fetches into a test's cache included (`tests/unit/support/no-auto-maintenance.setup.ts`, #209). A test
+  that gives a child process its own `env` spreads `process.env` into it, and sets `GIT_CONFIG_COUNT` itself only
+  when it means to drop that setting, as `troupe-fixture.test.ts`'s trace test does to show the fixture's own config
+  holds.
 - **Run `npx vitest` one at a time in a worktree.** Each run's Astro config runs the docs sync into `public/`, so
   parallel runs collide. If the sync then says `public/protocol` "holds files the docs sync didn't write", move that
   generated folder aside and run `npm run docs:sync`.
