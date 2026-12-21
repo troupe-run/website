@@ -217,6 +217,7 @@ product nouns: body copy uses them as plainly as any other word. The rule above 
 |---|---|
 | theatre | In use |
 | role | In use |
+| person | In use, 2026-12-21: from 0.7.0 |
 | actor | In use |
 | character | In use, 2026-10-22 |
 | direction | In use, 2026-10-22 |

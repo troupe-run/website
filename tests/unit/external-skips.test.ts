@@ -20,4 +20,17 @@ describe('external link skips', () => {
     const url = 'https://github.com/troupe-run/troupe';
     expect(EXTERNAL_SKIPS.filter((s) => new RegExp(s.pattern).test(url))).toEqual([]);
   });
+
+  it('skips every URL on api.github.com, and nothing on github.com or a host that only starts the same', () => {
+    const skipped = (url: string) => EXTERNAL_SKIPS.some((s) => new RegExp(s.pattern).test(url));
+    for (const url of ['https://api.github.com', 'https://api.github.com/', 'https://api.github.com/repos/x/y'])
+      expect(skipped(url), url).toBe(true);
+    for (const url of [
+      'https://github.com/',
+      'https://github.com/troupe-run/troupe',
+      'https://api.github.com.example.com/',
+      'https://docs.github.com/en/rest',
+    ])
+      expect(skipped(url), url).toBe(false);
+  });
 });
