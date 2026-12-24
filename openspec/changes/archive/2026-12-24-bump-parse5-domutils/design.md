@@ -47,8 +47,10 @@ exercise the override. So there are two comparisons:
 - **The build.** `npm run build` at `main` and on this change, from the same troupe docs (the build's sync fetches
   them), and `diff -r` of the two `dist/` folders. parse5 parses the raw HTML in markdown (rehype-raw) and the blog's
   HTML (hast-util-from-html), so this is where parse5 8 could show. SVG files in `dist/` are compared as part of it.
-- **svgo itself.** svgo's `optimize` with its default preset, run over every SVG in `public/` and `src/` under both
-  lockfiles (css-select 6 and 7), and the outputs compared byte for byte. That's the code the override changes.
+- **svgo itself.** svgo's `optimize` with its default preset, run under both lockfiles (css-select 6 and 7) over every
+  SVG file in `public/`, `src/` and `dist/`, and over a fixture whose `<style>` uses the selector kinds css-select
+  matches for svgo's `inlineStyles` (the site's own SVGs have few selectors). The outputs are compared byte for
+  byte. That's the code the override changes.
 
 Any difference is recorded in the pull request with its cause.
 

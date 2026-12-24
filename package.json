@@ -53,6 +53,9 @@
   "overrides": {
     "linkinator": {
       "glob": "^14.0.2"
+    },
+    "svgo": {
+      "css-select": "^7.0.0"
     }
   }
 }
