@@ -100,6 +100,25 @@ def answer(
     return out.getvalue(), err.getvalue()
 
 
+def decided(
+    repository: Repository, head: str, test_job: str | None, action: str = "synchronize"
+) -> ci_paths.Answer:
+    """What the delivered ci_paths.decide() answers for the same push, with a fresh fake `gh`.
+    A test expects its `why` rather than copying ci_paths' wording, so a rewording in
+    troupe-run/infrastructure doesn't fail it (#260)."""
+    return ci_paths.decide(
+        FakeGh(test_job),
+        root=repository.root,
+        repository=REPOSITORY,
+        workflow="ci.yml",
+        job="test",
+        action=action,
+        base=repository.base,
+        head=head,
+        before=repository.before,
+    )
+
+
 class EndToEndTest(unittest.TestCase):
     """The real ci_paths.decide() against a real repository."""
 
@@ -119,9 +138,11 @@ class EndToEndTest(unittest.TestCase):
     def test_an_openspec_only_push_after_a_passing_head_runs_planning(self) -> None:
         head = self.repository.push({"openspec/specs/x/spec.md": "archived\n"})
         out, err = answer(self.repository, head, FakeGh("success"))
+        decision = decided(self.repository, head, "success")
+        self.assertTrue(decision.since_before)
         self.assertEqual(out, "check-args=--scope planning\n")
-        self.assertIn("::notice::", err)
-        self.assertIn("only openspec/ changed", err)
+        self.assertIn("::notice::ci_scope.py runs the planning scope: ", err)
+        self.assertIn(decision.why, err)
 
     def test_a_push_outside_openspec_runs_everything(self) -> None:
         head = self.repository.push({"openspec/x.md": "a\n", "src/page.astro": "more\n"})
@@ -159,8 +180,13 @@ class EndToEndTest(unittest.TestCase):
         head = self.repository.push({"openspec/x.md": "a\n"})
         self.repository.base = new_base
         out, err = answer(self.repository, head, FakeGh("success"))
+        decision = decided(self.repository, head, "success")
+        # Only openspec/ changed since the previous head, and CI passed it: the moved merge base
+        # alone makes ci_paths answer the whole diff.
+        self.assertFalse(decision.since_before)
         self.assertEqual(out, "check-args=\n")
-        self.assertIn("rebased", err)
+        self.assertIn("ci_scope.py runs every gate: ", err)
+        self.assertIn(decision.why, err)
 
 
 class FailureTest(unittest.TestCase):
