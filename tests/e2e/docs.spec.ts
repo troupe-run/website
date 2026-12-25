@@ -20,6 +20,7 @@ const front = (p: Page) =>
     )![1],
   );
 const EDIT = 'https://github.com/troupe-run/troupe/edit/main/docs/';
+const SOURCE = 'https://github.com/troupe-run/troupe/blob/';
 
 test("the current version has troupe's pages, and none of the website's old ones", () => {
   expect(current.pages.length).toBeGreaterThan(20);
@@ -28,15 +29,28 @@ test("the current version has troupe's pages, and none of the website's old ones
   expect(paths).not.toContain('backstage/contributing.md');
 });
 
+// Whether a current page is still on troupe's main, and so has an edit link, depends on troupe, so the test takes it
+// from what the build recorded: the editUrl the sync wrote into the page (spec: quality-check, "The live build's tests
+// hold whatever pages troupe's main has"). The rule itself is tested in troupe-sync.test.ts and versions.spec.ts.
 for (const p of current.pages) {
-  test(`${url(p)} is built, is in the sidebar, and its "Improve this page" opens docs/${p.path} on troupe's main`, async ({
+  test(`${url(p)} is built, is in the sidebar, and links "Improve this page" to docs/${p.path} on troupe's main if it's there, or "View source" at ${current.ref}`, async ({
     page,
   }) => {
+    const { editUrl } = front(p);
+    expect([EDIT + p.path, false]).toContain(editUrl);
     await page.goto(url(p));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(p.title);
     const sidebar = await page.locator('.sidebar-content a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
     expect(sidebar).toContain(url(p));
-    await expect(page.getByRole('link', { name: 'Improve this page' })).toHaveAttribute('href', EDIT + p.path);
+    const improve = page.getByRole('link', { name: 'Improve this page' });
+    const source = page.getByRole('link', { name: 'View source' });
+    if (editUrl) {
+      await expect(improve).toHaveAttribute('href', editUrl);
+      await expect(source).toHaveCount(0);
+    } else {
+      await expect(improve).toHaveCount(0);
+      await expect(source).toHaveAttribute('href', `${SOURCE}${current.ref}/docs/${p.path}`);
+    }
   });
 }
 
