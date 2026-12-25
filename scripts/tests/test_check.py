@@ -335,9 +335,12 @@ class Delivery(unittest.TestCase):
         run_gates.assert_not_called()
 
 
+STAND_IN_NOTICE = "The stand-in guard turned the hooks on."
+"""The stand-in's notice, in website's own words: a stand-in needn't sound like the guard (#260)."""
+
 # The real guard defines dataclasses at import, which needs the module in sys.modules while it
 # loads; the stand-in does too, so a loader that skips that fails here and not on delivery day.
-STAND_IN_GUARD = """\
+STAND_IN_GUARD = f"""\
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -349,7 +352,7 @@ class Decision:
 
 def activate_hooks(root):
     (Path(root) / "activated").write_text(str(root))
-    return "Activated the repository's git hooks (stand-in)."
+    return {STAND_IN_NOTICE!r}
 """
 
 
@@ -365,7 +368,7 @@ class Hooks(unittest.TestCase):
         self.with_guard()
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)
         notice = check.activate_git_hooks(self.root)
-        self.assertEqual(notice, "Activated the repository's git hooks (stand-in).")
+        self.assertEqual(notice, STAND_IN_NOTICE)
         self.assertEqual((self.root / "activated").read_text(), str(self.root))
 
     def test_a_worktree_s_git_file_counts_as_a_git_checkout(self) -> None:
@@ -400,7 +403,7 @@ class Hooks(unittest.TestCase):
             contextlib.redirect_stdout(out),
         ):
             self.assertEqual(check.main([], root=self.root), 0)
-        self.assertIn("check: Activated the repository's git hooks (stand-in).", out.getvalue())
+        self.assertIn(f"check: {STAND_IN_NOTICE}", out.getvalue())
         gates.assert_called_once()
         run_gates.assert_called_once_with([], self.root)
 
